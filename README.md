@@ -1,125 +1,129 @@
-# Reservation Agent - Telegram Bot
+# Reservation Agent
 
-A conversational AI agent for managing car reservations through Telegram, powered by LangChain and OpenAI.
+Telegram bot para alquiler de autos con un agente conversacional en español, construido con LangChain y OpenAI.
 
-## Overview
+## Qué hace
 
-This project provides a Telegram bot that uses a LangChain agent to handle car rental reservations in natural language (Spanish). The agent can:
+- Entiende lenguaje natural para consultar disponibilidad y hacer reservas
+- Mantiene conversaciones multi-turno por usuario (memoria por sesión)
+- Panel de admin web para ver todas las reservas en tiempo real
 
-- Check vehicle availability
-- Create new reservations
-- Manage booking dates and customer information
+## Stack
 
-## Tech Stack
+| Capa | Tecnología |
+|------|-----------|
+| Bot | python-telegram-bot 20.3 |
+| Agente | LangChain 0.1 + OpenAI gpt-4o-mini |
+| API | FastAPI + Uvicorn |
+| DB | SQLAlchemy + SQLite (o PostgreSQL) |
+| Deps | uv |
+| Tests | Pytest |
 
-- **Backend:** Python 3.11+, FastAPI
-- **AI:** LangChain, OpenAI API
-- **Chat:** Telegram Bot API
-- **Database:** SQLAlchemy (PostgreSQL or SQLite)
-- **Testing:** Pytest
-
-## Project Structure
+## Estructura
 
 ```
 reservation-agent/
-├── models/              # Database models and schemas
-├── agents/              # LangChain agent definitions
-├── services/            # Business logic
-├── api/                 # FastAPI endpoints
-├── static/              # Admin UI
-├── tests/               # Test suite
-├── main.py              # FastAPI app entry point
-├── telegram_bot.py      # Telegram bot entry point
-├── config.py            # Configuration
-└── requirements.txt     # Dependencies
+├── agents/
+│   ├── reservation_agent.py   # AgentSessionManager (multi-turn por usuario)
+│   ├── tools.py               # Herramientas LangChain (list, check, create)
+│   └── mock_agent.py          # Agente rule-based para tests sin LLM
+├── services/
+│   └── reservation_service.py # Lógica de negocio (disponibilidad, reservas)
+├── models/
+│   ├── database.py            # SQLAlchemy: Vehicle, Reservation
+│   └── schemas.py             # Pydantic schemas
+├── api/
+│   ├── reservations.py        # GET /api/reservations, POST /api/agent/message
+│   └── admin.py               # GET /admin
+├── static/admin.html          # Panel de admin
+├── tests/                     # 31 tests
+├── main.py                    # FastAPI entry point
+├── telegram_bot.py            # Telegram bot entry point
+├── console.py                 # Demo en consola (sin Telegram)
+└── config.py                  # Settings (pydantic-settings, lee .env)
 ```
 
 ## Setup
 
-### 1. Create Virtual Environment
+Requiere [uv](https://docs.astral.sh/uv/).
 
 ```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+uv sync
 ```
 
-### 2. Install Dependencies
+Crea `.venv` con Python 3.11 (fijado en `.python-version`) e instala dependencias del `uv.lock`.
 
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Configure Environment
-
-Copy `.env.example` to `.env` and fill in your values:
+### Variables de entorno
 
 ```bash
 cp .env.example .env
 ```
 
-**Required:**
-- `TELEGRAM_TOKEN`: Get from @BotFather on Telegram
-- `OPENAI_API_KEY`: Your OpenAI API key
-- `DATABASE_URL`: Database connection string (default: SQLite)
+Editá `.env`:
 
-### 4. Initialize Database
-
-```bash
-# Database will be created on first run
-# Run tests to verify setup
-pytest tests/ -v
+```env
+DATABASE_URL=sqlite:///./reservations.db
+TELEGRAM_TOKEN=tu_token_de_botfather
+OPENAI_API_KEY=tu_api_key
+DEBUG=True
 ```
 
-## Running the Application
+`TELEGRAM_TOKEN` y `OPENAI_API_KEY` son opcionales para correr tests y la consola de demo.
 
-### FastAPI Backend (for API and Admin UI)
+## Correrlo
 
-```bash
-python main.py
-```
-
-Access admin UI at: `http://localhost:8000/admin`
-
-### Telegram Bot
+### Demo en consola (sin Telegram)
 
 ```bash
-python telegram_bot.py
+uv run python console.py
 ```
 
-The bot will start polling for messages.
+Siembra 3 autos de ejemplo y abre un REPL. Requiere `OPENAI_API_KEY` en el `.env`.
 
-## API Endpoints
-
-- `GET /api/reservations` - List all reservations
-- `POST /api/agent/message` - Send message to agent
-- `GET /admin` - Admin dashboard
-
-## Testing
+### Bot de Telegram
 
 ```bash
-pytest tests/ -v
+uv run python telegram_bot.py
 ```
 
-## Implementation Plan
+### Servidor FastAPI (API + panel de admin)
 
-See `docs/superpowers/plans/plan-agente-reservas.md` for detailed implementation tasks and architecture decisions.
+```bash
+uv run python main.py
+# o
+uv run uvicorn main:app --reload
+```
 
-## Development Guide
+Panel de admin: `http://localhost:8000/admin`
 
-This project follows Test-Driven Development (TDD):
+## API
 
-1. Each task has explicit test cases
-2. Tests must pass before proceeding
-3. Code is organized by responsibility
-4. Regular commits track progress
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| GET | `/api/reservations` | Lista todas las reservas con nombre de vehículo |
+| POST | `/api/agent/message` | `{"message": "...", "session_id": "..."}` → `{"response": "..."}` |
+| GET | `/admin` | Panel HTML con autorefresh |
 
-## Next Steps
+## Tests
 
-1. Follow the implementation plan in `docs/superpowers/plans/`
-2. Start with Task 1: Project Setup (already partially done)
-3. Use `pytest tests/ -v` frequently to verify progress
-4. Commit after each completed task
+```bash
+uv run pytest tests/ -v
+```
 
-## Author
+31 tests cubriendo modelos, servicio, tools, agente mock y endpoints de API.
 
-Generated with Claude Code - Superpower Planning
+## Arquitectura del agente
+
+Cada usuario de Telegram tiene su propia instancia de `AgentExecutor` con `ConversationBufferMemory`, gestionada por `AgentSessionManager`. Esto permite conversaciones multi-turno donde el agente recuerda el contexto ("el auto que mencioné antes", "las mismas fechas").
+
+```
+Telegram/Console
+      ↓ mensaje
+AgentSessionManager (session por user_id)
+      ↓
+AgentExecutor (LangChain) + ConversationBufferMemory
+      ↓ decide qué tool usar
+Tools: list_vehicles / check_availability / create_reservation
+      ↓
+ReservationService → SQLite/PostgreSQL
+```
