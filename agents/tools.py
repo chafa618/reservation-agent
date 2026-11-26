@@ -11,7 +11,8 @@ def create_tools(service: ReservationService) -> List:
         if not vehicles:
             return "No hay vehículos disponibles en este momento."
         lines = [
-            f"- {v.name} (disponible del {v.available_from} al {v.available_to})"
+            f"- {v.name} | {v.segment} | {v.transmission} | {v.fuel_type} | {v.seats} asientos "
+            f"(disponible del {v.available_from} al {v.available_to})"
             for v in vehicles
         ]
         return "Vehículos disponibles:\n" + "\n".join(lines)

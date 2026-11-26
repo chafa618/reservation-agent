@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Date, ForeignKey, create_engine
+from sqlalchemy import Column, Integer, String, DateTime, Date, ForeignKey, Enum, create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship, sessionmaker
 from datetime import datetime
@@ -28,9 +28,13 @@ class Vehicle(Base):
     __tablename__ = "vehicles"
 
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, index=True)
-    available_from = Column(Date)
-    available_to = Column(Date)
+    name = Column(String, nullable=False, index=True)
+    segment = Column(String, nullable=False)
+    transmission = Column(Enum("AT", "MT", name="transmission_type"), nullable=False)
+    fuel_type = Column(Enum("GNC", "NAFTA", "GASOIL", name="fuel_type"), nullable=False)
+    seats = Column(Integer, nullable=False)
+    available_from = Column(Date, nullable=False)
+    available_to = Column(Date, nullable=False)
 
     reservations = relationship("Reservation", back_populates="vehicle")
 

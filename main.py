@@ -14,9 +14,9 @@ from api.reservations import router as reservations_router
 from api.admin import router as admin_router
 
 DEMO_VEHICLES = [
-    {"name": "Toyota Corolla", "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
-    {"name": "Ford Focus", "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
-    {"name": "Chevrolet Cruze", "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {"name": "Toyota Corolla", "segment": "sedan",    "transmission": "AT", "fuel_type": "NAFTA",  "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {"name": "Ford Focus",     "segment": "hatchback","transmission": "MT", "fuel_type": "NAFTA",  "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {"name": "Chevrolet Cruze","segment": "sedan",    "transmission": "AT", "fuel_type": "GASOIL", "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
 ]
 
 

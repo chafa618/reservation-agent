@@ -36,7 +36,7 @@ def client(tmp_path):
         db_module._SessionLocal = TestSession
 
         seed_db = TestSession()
-        seed_db.add(Vehicle(name="Toyota Corolla", available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
+        seed_db.add(Vehicle(name="Toyota Corolla", segment="sedan", transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
         seed_db.commit()
         seed_db.close()
 

@@ -6,6 +6,10 @@ from typing import Optional
 class VehicleSchema(BaseModel):
     id: int
     name: str
+    segment: str
+    transmission: str
+    fuel_type: str
+    seats: int
     available_from: date
     available_to: date
 

@@ -19,36 +19,60 @@ VEHICLES = [
     # id 1 — ocupado ahora
     {
         "name": "Toyota Corolla",
+        "segment": "sedan",
+        "transmission": "AT",
+        "fuel_type": "NAFTA",
+        "seats": 5,
         "available_from": date(2026, 1, 1),
         "available_to": date(2026, 12, 31),
     },
     # id 2 — libre hoy, reserva futura
     {
         "name": "Ford Focus",
+        "segment": "hatchback",
+        "transmission": "MT",
+        "fuel_type": "NAFTA",
+        "seats": 5,
         "available_from": date(2026, 1, 1),
         "available_to": date(2026, 12, 31),
     },
     # id 3 — múltiples reservas con gaps
     {
         "name": "Honda Civic",
+        "segment": "sedan",
+        "transmission": "AT",
+        "fuel_type": "GNC",
+        "seats": 5,
         "available_from": date(2026, 1, 1),
         "available_to": date(2026, 12, 31),
     },
     # id 4 — libre ahora, reserva pasada
     {
         "name": "Nissan Versa",
+        "segment": "económico",
+        "transmission": "MT",
+        "fuel_type": "GNC",
+        "seats": 5,
         "available_from": date(2026, 1, 1),
         "available_to": date(2026, 12, 31),
     },
     # id 5 — completamente libre, sin historial
     {
         "name": "Chevrolet Cruze",
+        "segment": "sedan",
+        "transmission": "AT",
+        "fuel_type": "GASOIL",
+        "seats": 5,
         "available_from": date(2026, 1, 1),
         "available_to": date(2026, 12, 31),
     },
     # id 6 — en mantenimiento, disponible recién en 2027
     {
         "name": "Volkswagen Golf",
+        "segment": "hatchback",
+        "transmission": "MT",
+        "fuel_type": "NAFTA",
+        "seats": 5,
         "available_from": date(2027, 1, 1),
         "available_to": date(2027, 12, 31),
     },

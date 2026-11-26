@@ -6,7 +6,7 @@ from services.reservation_service import ReservationService
 
 @pytest.fixture
 def service(test_db):
-    vehicle = Vehicle(name="Toyota Corolla", available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
+    vehicle = Vehicle(name="Toyota Corolla", segment="sedan", transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
     test_db.add(vehicle)
     test_db.commit()
     return ReservationService(test_db)
