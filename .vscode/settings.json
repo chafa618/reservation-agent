@@ -3,11 +3,8 @@
   "python.terminal.activateEnvironment": true,
   "python.locator": "native",
 
-  "python.analysis.typeCheckingMode": "basic",
+  "python.analysis.typeCheckingMode": "off",
   "python.analysis.autoImportCompletions": true,
-  "python.analysis.diagnosticSeverityOverrides": {
-    "reportOptionalMemberAccess": "none"
-  },
 
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
