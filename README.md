@@ -6,7 +6,8 @@ Telegram bot para alquiler de autos con un agente conversacional en español, co
 
 - Entiende lenguaje natural para consultar disponibilidad y hacer reservas
 - Mantiene conversaciones multi-turno por usuario (memoria por sesión)
-- Panel de admin web para ver todas las reservas en tiempo real
+- Muestra precio total al verificar disponibilidad y al confirmar reservas
+- Panel de admin web para gestionar vehículos, segmentos y ver reservas en tiempo real
 
 ## Stack
 
@@ -16,6 +17,7 @@ Telegram bot para alquiler de autos con un agente conversacional en español, co
 | Agente | LangChain 0.1 + OpenAI gpt-4o-mini |
 | API | FastAPI + Uvicorn |
 | DB | SQLAlchemy + SQLite (o PostgreSQL) |
+| Linter | Ruff |
 | Deps | uv |
 | Tests | Pytest |
 
@@ -28,15 +30,18 @@ reservation-agent/
 │   ├── tools.py               # Herramientas LangChain (list, check, create)
 │   └── mock_agent.py          # Agente rule-based para tests sin LLM
 ├── services/
-│   └── reservation_service.py # Lógica de negocio (disponibilidad, reservas)
+│   └── reservation_service.py # Lógica de negocio (vehículos, segmentos, reservas)
 ├── models/
-│   ├── database.py            # SQLAlchemy: Vehicle, Reservation
+│   ├── database.py            # SQLAlchemy: Segment, Vehicle, Reservation
 │   └── schemas.py             # Pydantic schemas
 ├── api/
 │   ├── reservations.py        # GET /api/reservations, POST /api/agent/message
+│   ├── vehicles.py            # CRUD /api/vehicles
+│   ├── segments.py            # CRUD /api/segments
 │   └── admin.py               # GET /admin
-├── static/admin.html          # Panel de admin
+├── static/admin.html          # Panel de admin (3 tabs: reservas, vehículos, segmentos)
 ├── tests/                     # 31 tests
+├── seed_data.py               # Datos de demo realistas (6 vehículos, 7 reservas)
 ├── main.py                    # FastAPI entry point
 ├── telegram_bot.py            # Telegram bot entry point
 ├── console.py                 # Demo en consola (sin Telegram)
@@ -72,13 +77,21 @@ DEBUG=True
 
 ## Correrlo
 
+### Seed de datos demo
+
+```bash
+uv run python seed_data.py
+```
+
+Siembra 4 segmentos y 6 vehículos con reservas de distintos estados para probar el agente.
+
 ### Demo en consola (sin Telegram)
 
 ```bash
 uv run python console.py
 ```
 
-Siembra 3 autos de ejemplo y abre un REPL. Requiere `OPENAI_API_KEY` en el `.env`.
+REPL interactivo con el agente real. Requiere `OPENAI_API_KEY` en el `.env`.
 
 ### Bot de Telegram
 
@@ -102,7 +115,28 @@ Panel de admin: `http://localhost:8000/admin`
 |--------|----------|-------------|
 | GET | `/api/reservations` | Lista todas las reservas con nombre de vehículo |
 | POST | `/api/agent/message` | `{"message": "...", "session_id": "..."}` → `{"response": "..."}` |
-| GET | `/admin` | Panel HTML con autorefresh |
+| GET | `/api/vehicles` | Lista vehículos con segmento y precio |
+| POST | `/api/vehicles` | Crear vehículo |
+| PUT | `/api/vehicles/{id}` | Actualizar vehículo |
+| DELETE | `/api/vehicles/{id}` | Eliminar vehículo (si no tiene reservas) |
+| GET | `/api/segments` | Lista segmentos con precio por día |
+| POST | `/api/segments` | Crear segmento |
+| PUT | `/api/segments/{id}` | Actualizar precio/descripción |
+| DELETE | `/api/segments/{id}` | Eliminar segmento (si no tiene vehículos) |
+| GET | `/admin` | Panel HTML con gestión completa |
+
+## Modelo de datos
+
+Los **segmentos** definen el precio por día y agrupan vehículos por categoría. Son configurables desde el panel de admin sin tocar código.
+
+| Segmento | Precio/día | Descripción |
+|----------|-----------|-------------|
+| Economico | $8.000 | Hatchbacks y modelos base |
+| Plata | $12.000 | Sedans AT de gama media-alta |
+| SUV | $15.000 | SUVs y crossovers |
+| PickUp | $18.000 | Camionetas y pickups |
+
+Cada **vehículo** tiene: nombre, segmento (FK), transmisión (AT/MT), combustible (NAFTA/GNC/GASOIL), asientos, y ventana de disponibilidad.
 
 ## Tests
 
@@ -114,16 +148,16 @@ uv run pytest tests/ -v
 
 ## Arquitectura del agente
 
-Cada usuario de Telegram tiene su propia instancia de `AgentExecutor` con `ConversationBufferMemory`, gestionada por `AgentSessionManager`. Esto permite conversaciones multi-turno donde el agente recuerda el contexto ("el auto que mencioné antes", "las mismas fechas").
+Cada usuario de Telegram tiene su propia instancia de `AgentExecutor` con `ConversationBufferMemory`, gestionada por `AgentSessionManager`. Las sesiones expiran tras 2 horas de inactividad (máximo 500 sesiones activas con evicción LRU).
 
 ```
-Telegram/Console
-      ↓ mensaje
-AgentSessionManager (session por user_id)
-      ↓
+Telegram / Console / API
+        ↓ mensaje
+AgentSessionManager (sesión por user_id, TTL 2h, max 500)
+        ↓
 AgentExecutor (LangChain) + ConversationBufferMemory
-      ↓ decide qué tool usar
-Tools: list_vehicles / check_availability / create_reservation
-      ↓
-ReservationService → SQLite/PostgreSQL
+        ↓ decide qué tool usar
+list_vehicles / check_availability / create_reservation
+        ↓
+ReservationService → SQLite / PostgreSQL
 ```
