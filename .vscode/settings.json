@@ -14,7 +14,7 @@
       "source.organizeImports.ruff": "explicit"
     }
   },
-
+  "pylint.enabled": false,
   "ruff.nativeServer": "on",
   "ruff.importStrategy": "fromEnvironment"
 }
