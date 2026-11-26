@@ -24,3 +24,12 @@ class ReservationSchema(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ReservationDetailSchema(ReservationSchema):
+    vehicle_name: str
+
+
+class MessageRequest(BaseModel):
+    message: str
+    session_id: Optional[str] = "web-default"

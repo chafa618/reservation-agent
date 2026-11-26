@@ -1,9 +1,27 @@
-from sqlalchemy import Column, Integer, String, DateTime, Date, ForeignKey
+from sqlalchemy import Column, Integer, String, DateTime, Date, ForeignKey, create_engine
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, sessionmaker
 from datetime import datetime
 
 Base = declarative_base()
+
+# Populated by init_db() at startup; routers import get_db from here
+_SessionLocal = None
+
+
+def init_db(database_url: str) -> None:
+    global _SessionLocal
+    engine = create_engine(database_url)
+    Base.metadata.create_all(engine)
+    _SessionLocal = sessionmaker(bind=engine)
+
+
+def get_db():
+    db = _SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 class Vehicle(Base):

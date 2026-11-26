@@ -73,12 +73,12 @@
                 tbody.innerHTML = data.map(r => `
                     <tr>
                         <td>${r.id}</td>
-                        <td>${r.vehicle_id}</td>
+                        <td>${r.vehicle_name}</td>
                         <td>${r.customer_name}</td>
                         <td>${r.customer_phone}</td>
                         <td>${r.start_date}</td>
                         <td>${r.end_date}</td>
-                        <td>${new Date(r.created_at).toLocaleString()}</td>
+                        <td>${new Date(r.created_at).toLocaleString('es-AR')}</td>
                     </tr>
                 `).join('');
             } catch (error) {
