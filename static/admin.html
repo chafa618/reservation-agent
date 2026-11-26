@@ -1,98 +1,283 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin - Reservas</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            background-color: #f5f5f5;
-        }
-        h1 {
-            color: #333;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            background-color: white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
-        }
-        th {
-            background-color: #4CAF50;
-            color: white;
-        }
-        tr:hover {
-            background-color: #f5f5f5;
-        }
-        .refresh-info {
-            color: #666;
-            font-size: 12px;
-            margin-top: 10px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Reservas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; color: #333; }
+    header { background: #2e7d32; color: white; padding: 16px 24px; }
+    header h1 { font-size: 1.3rem; }
+    nav { background: white; border-bottom: 2px solid #e0e0e0; display: flex; padding: 0 24px; }
+    nav button { background: none; border: none; padding: 14px 20px; cursor: pointer; font-size: 0.95rem; color: #666; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    nav button.active { color: #2e7d32; border-bottom-color: #2e7d32; font-weight: bold; }
+    main { padding: 24px; }
+    section { display: none; }
+    section.active { display: block; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .toolbar h2 { font-size: 1.1rem; }
+    table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 1px 4px rgba(0,0,0,.1); border-radius: 6px; overflow: hidden; }
+    th { background: #2e7d32; color: white; padding: 11px 14px; text-align: left; font-size: .85rem; }
+    td { padding: 10px 14px; border-bottom: 1px solid #eee; font-size: .9rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f9f9f9; }
+    .btn { padding: 7px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: .85rem; }
+    .btn-primary { background: #2e7d32; color: white; }
+    .btn-primary:hover { background: #1b5e20; }
+    .btn-danger { background: #c62828; color: white; }
+    .btn-danger:hover { background: #b71c1c; }
+    .btn-secondary { background: #555; color: white; }
+    .btn-secondary:hover { background: #333; }
+    .btn-sm { padding: 4px 10px; font-size: .8rem; }
+    .gap-2 { display: flex; gap: 8px; }
+    /* Modal */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; align-items: center; justify-content: center; }
+    .overlay.open { display: flex; }
+    .modal { background: white; border-radius: 8px; padding: 24px; width: 420px; max-width: 95vw; }
+    .modal h3 { margin-bottom: 16px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: .85rem; margin-bottom: 4px; color: #555; }
+    .field input, .field select { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: .9rem; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .empty { text-align: center; color: #999; padding: 32px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .78rem; font-weight: bold; }
+    .badge-at { background: #e3f2fd; color: #1565c0; }
+    .badge-mt { background: #fff3e0; color: #e65100; }
+    .badge-gnc { background: #e8f5e9; color: #2e7d32; }
+    .badge-nafta { background: #fce4ec; color: #880e4f; }
+    .badge-gasoil { background: #ede7f6; color: #4527a0; }
+  </style>
 </head>
 <body>
-    <h1>Panel de Administración - Reservas</h1>
-    <table id="reservations">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Vehículo</th>
-                <th>Cliente</th>
-                <th>Teléfono</th>
-                <th>Inicio</th>
-                <th>Fin</th>
-                <th>Fecha Creación</th>
-            </tr>
-        </thead>
-        <tbody id="reservations-body">
-            <tr><td colspan="7" style="text-align: center;">Cargando...</td></tr>
-        </tbody>
+<header><h1>Panel de Administración</h1></header>
+<nav>
+  <button class="active" onclick="showTab('reservations', this)">Reservas</button>
+  <button onclick="showTab('vehicles', this)">Vehículos</button>
+  <button onclick="showTab('segments', this)">Segmentos</button>
+</nav>
+<main>
+
+  <!-- RESERVATIONS -->
+  <section id="tab-reservations" class="active">
+    <div class="toolbar">
+      <h2>Reservas</h2>
+      <small style="color:#888">Se actualiza cada 10 s</small>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Vehículo</th><th>Cliente</th><th>Teléfono</th><th>Inicio</th><th>Fin</th><th>Creada</th></tr></thead>
+      <tbody id="reservations-body"><tr><td colspan="7" class="empty">Cargando…</td></tr></tbody>
     </table>
-    <div class="refresh-info">Se actualiza automáticamente cada 10 segundos</div>
+  </section>
 
-    <script>
-        async function loadReservations() {
-            try {
-                const response = await fetch('/api/reservations');
-                const data = await response.json();
-                const tbody = document.getElementById('reservations-body');
+  <!-- VEHICLES -->
+  <section id="tab-vehicles">
+    <div class="toolbar">
+      <h2>Vehículos</h2>
+      <button class="btn btn-primary" onclick="openVehicleModal()">+ Agregar</button>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Nombre</th><th>Segmento</th><th>Trans.</th><th>Combustible</th><th>Asientos</th><th>Disponible desde</th><th>Disponible hasta</th><th></th></tr></thead>
+      <tbody id="vehicles-body"><tr><td colspan="9" class="empty">Cargando…</td></tr></tbody>
+    </table>
+  </section>
 
-                if (data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">No hay reservas</td></tr>';
-                    return;
-                }
+  <!-- SEGMENTS -->
+  <section id="tab-segments">
+    <div class="toolbar">
+      <h2>Segmentos y precios</h2>
+      <button class="btn btn-primary" onclick="openSegmentModal()">+ Agregar</button>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Nombre</th><th>Precio/día</th><th>Descripción</th><th></th></tr></thead>
+      <tbody id="segments-body"><tr><td colspan="5" class="empty">Cargando…</td></tr></tbody>
+    </table>
+  </section>
+</main>
 
-                tbody.innerHTML = data.map(r => `
-                    <tr>
-                        <td>${r.id}</td>
-                        <td>${r.vehicle_name}</td>
-                        <td>${r.customer_name}</td>
-                        <td>${r.customer_phone}</td>
-                        <td>${r.start_date}</td>
-                        <td>${r.end_date}</td>
-                        <td>${new Date(r.created_at).toLocaleString('es-AR')}</td>
-                    </tr>
-                `).join('');
-            } catch (error) {
-                console.error('Error cargando reservas:', error);
-                document.getElementById('reservations-body').innerHTML =
-                    '<tr><td colspan="7" style="text-align: center; color: red;">Error cargando datos</td></tr>';
-            }
-        }
+<!-- VEHICLE MODAL -->
+<div class="overlay" id="vehicle-overlay">
+  <div class="modal">
+    <h3 id="vehicle-modal-title">Agregar vehículo</h3>
+    <input type="hidden" id="vehicle-id">
+    <div class="field"><label>Nombre</label><input id="v-name" placeholder="Toyota Corolla"></div>
+    <div class="field"><label>Segmento</label><select id="v-segment"></select></div>
+    <div class="field"><label>Transmisión</label>
+      <select id="v-trans"><option value="AT">AT — Automático</option><option value="MT">MT — Manual</option></select>
+    </div>
+    <div class="field"><label>Combustible</label>
+      <select id="v-fuel"><option value="NAFTA">NAFTA</option><option value="GNC">GNC</option><option value="GASOIL">GASOIL</option></select>
+    </div>
+    <div class="field"><label>Asientos</label><input id="v-seats" type="number" min="2" max="9" value="5"></div>
+    <div class="field"><label>Disponible desde</label><input id="v-from" type="date"></div>
+    <div class="field"><label>Disponible hasta</label><input id="v-to" type="date"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('vehicle-overlay')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveVehicle()">Guardar</button>
+    </div>
+  </div>
+</div>
 
-        // Load on page load
-        loadReservations();
+<!-- SEGMENT MODAL -->
+<div class="overlay" id="segment-overlay">
+  <div class="modal">
+    <h3 id="segment-modal-title">Agregar segmento</h3>
+    <input type="hidden" id="segment-id">
+    <div class="field"><label>Nombre</label><input id="s-name" placeholder="SUV"></div>
+    <div class="field"><label>Precio por día ($)</label><input id="s-price" type="number" min="0" placeholder="15000"></div>
+    <div class="field"><label>Descripción</label><input id="s-desc" placeholder="SUVs y crossovers"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('segment-overlay')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveSegment()">Guardar</button>
+    </div>
+  </div>
+</div>
 
-        // Refresh every 10 seconds
-        setInterval(loadReservations, 10000);
-    </script>
+<script>
+  let segments = [];
+
+  function showTab(tab, btn) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    btn.classList.add('active');
+    if (tab === 'vehicles') loadVehicles();
+    if (tab === 'segments') loadSegments();
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  // ── RESERVATIONS ──────────────────────────────────────────
+  async function loadReservations() {
+    const tbody = document.getElementById('reservations-body');
+    try {
+      const data = await fetch('/api/reservations').then(r => r.json());
+      tbody.innerHTML = data.length ? data.map(r => `
+        <tr>
+          <td>${r.id}</td><td>${r.vehicle_name}</td><td>${r.customer_name}</td>
+          <td>${r.customer_phone}</td><td>${r.start_date}</td><td>${r.end_date}</td>
+          <td>${new Date(r.created_at).toLocaleString('es-AR')}</td>
+        </tr>`).join('') : '<tr><td colspan="7" class="empty">Sin reservas</td></tr>';
+    } catch { tbody.innerHTML = '<tr><td colspan="7" class="empty" style="color:red">Error cargando datos</td></tr>'; }
+  }
+
+  // ── VEHICLES ──────────────────────────────────────────────
+  async function loadVehicles() {
+    segments = await fetch('/api/segments').then(r => r.json());
+    const tbody = document.getElementById('vehicles-body');
+    try {
+      const data = await fetch('/api/vehicles').then(r => r.json());
+      tbody.innerHTML = data.length ? data.map(v => `
+        <tr>
+          <td>${v.id}</td><td><strong>${v.name}</strong></td>
+          <td>${v.segment.name}</td>
+          <td><span class="badge badge-${v.transmission.toLowerCase()}">${v.transmission}</span></td>
+          <td><span class="badge badge-${v.fuel_type.toLowerCase()}">${v.fuel_type}</span></td>
+          <td>${v.seats}</td><td>${v.available_from}</td><td>${v.available_to}</td>
+          <td><div class="gap-2">
+            <button class="btn btn-secondary btn-sm" onclick='editVehicle(${JSON.stringify(v)})'>Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteVehicle(${v.id}, '${v.name}')">Eliminar</button>
+          </div></td>
+        </tr>`).join('') : '<tr><td colspan="9" class="empty">Sin vehículos</td></tr>';
+    } catch { tbody.innerHTML = '<tr><td colspan="9" class="empty" style="color:red">Error cargando datos</td></tr>'; }
+  }
+
+  function openVehicleModal(v = null) {
+    document.getElementById('vehicle-modal-title').textContent = v ? 'Editar vehículo' : 'Agregar vehículo';
+    document.getElementById('vehicle-id').value = v ? v.id : '';
+    document.getElementById('v-name').value = v ? v.name : '';
+    document.getElementById('v-trans').value = v ? v.transmission : 'AT';
+    document.getElementById('v-fuel').value = v ? v.fuel_type : 'NAFTA';
+    document.getElementById('v-seats').value = v ? v.seats : 5;
+    document.getElementById('v-from').value = v ? v.available_from : '';
+    document.getElementById('v-to').value = v ? v.available_to : '';
+    const sel = document.getElementById('v-segment');
+    sel.innerHTML = segments.map(s => `<option value="${s.id}">${s.name} ($${s.price_per_day.toLocaleString()}/día)</option>`).join('');
+    if (v) sel.value = v.segment.id;
+    document.getElementById('vehicle-overlay').classList.add('open');
+  }
+
+  function editVehicle(v) { openVehicleModal(v); }
+
+  async function saveVehicle() {
+    const id = document.getElementById('vehicle-id').value;
+    const body = {
+      name: document.getElementById('v-name').value,
+      segment_id: parseInt(document.getElementById('v-segment').value),
+      transmission: document.getElementById('v-trans').value,
+      fuel_type: document.getElementById('v-fuel').value,
+      seats: parseInt(document.getElementById('v-seats').value),
+      available_from: document.getElementById('v-from').value,
+      available_to: document.getElementById('v-to').value,
+    };
+    const url = id ? `/api/vehicles/${id}` : '/api/vehicles';
+    const method = id ? 'PUT' : 'POST';
+    const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (res.ok) { closeModal('vehicle-overlay'); loadVehicles(); }
+    else { const err = await res.json(); alert('Error: ' + (err.detail || 'Error desconocido')); }
+  }
+
+  async function deleteVehicle(id, name) {
+    if (!confirm(`¿Eliminar "${name}"? Esta acción no se puede deshacer.`)) return;
+    const res = await fetch(`/api/vehicles/${id}`, { method: 'DELETE' });
+    if (res.ok) loadVehicles();
+    else { const err = await res.json(); alert('No se puede eliminar: ' + (err.detail || '')); }
+  }
+
+  // ── SEGMENTS ──────────────────────────────────────────────
+  async function loadSegments() {
+    const tbody = document.getElementById('segments-body');
+    try {
+      const data = await fetch('/api/segments').then(r => r.json());
+      segments = data;
+      tbody.innerHTML = data.length ? data.map(s => `
+        <tr>
+          <td>${s.id}</td><td><strong>${s.name}</strong></td>
+          <td>$${s.price_per_day.toLocaleString()}</td>
+          <td>${s.description || '—'}</td>
+          <td><div class="gap-2">
+            <button class="btn btn-secondary btn-sm" onclick='editSegment(${JSON.stringify(s)})'>Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSegment(${s.id}, '${s.name}')">Eliminar</button>
+          </div></td>
+        </tr>`).join('') : '<tr><td colspan="5" class="empty">Sin segmentos</td></tr>';
+    } catch { tbody.innerHTML = '<tr><td colspan="5" class="empty" style="color:red">Error cargando datos</td></tr>'; }
+  }
+
+  function openSegmentModal(s = null) {
+    document.getElementById('segment-modal-title').textContent = s ? 'Editar segmento' : 'Agregar segmento';
+    document.getElementById('segment-id').value = s ? s.id : '';
+    document.getElementById('s-name').value = s ? s.name : '';
+    document.getElementById('s-price').value = s ? s.price_per_day : '';
+    document.getElementById('s-desc').value = s ? (s.description || '') : '';
+    document.getElementById('segment-overlay').classList.add('open');
+  }
+
+  function editSegment(s) { openSegmentModal(s); }
+
+  async function saveSegment() {
+    const id = document.getElementById('segment-id').value;
+    const body = {
+      name: document.getElementById('s-name').value,
+      price_per_day: parseInt(document.getElementById('s-price').value),
+      description: document.getElementById('s-desc').value || null,
+    };
+    const url = id ? `/api/segments/${id}` : '/api/segments';
+    const method = id ? 'PUT' : 'POST';
+    const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (res.ok) { closeModal('segment-overlay'); loadSegments(); }
+    else { const err = await res.json(); alert('Error: ' + (err.detail || 'Error desconocido')); }
+  }
+
+  async function deleteSegment(id, name) {
+    if (!confirm(`¿Eliminar segmento "${name}"?`)) return;
+    const res = await fetch(`/api/segments/${id}`, { method: 'DELETE' });
+    if (res.ok) loadSegments();
+    else { const err = await res.json(); alert('No se puede eliminar: ' + (err.detail || '')); }
+  }
+
+  // ── INIT ──────────────────────────────────────────────────
+  loadReservations();
+  setInterval(loadReservations, 10000);
+</script>
 </body>
 </html>

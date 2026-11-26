@@ -27,6 +27,7 @@ def create_tools(service: ReservationService) -> List:
             start_date: Fecha de inicio en formato YYYY-MM-DD
             end_date: Fecha de fin en formato YYYY-MM-DD
         """
+        from datetime import date as _date
         vehicle = service.get_vehicle_by_name(vehicle_name)
         if not vehicle:
             all_vehicles = service.get_all_vehicles()
@@ -37,7 +38,12 @@ def create_tools(service: ReservationService) -> List:
         except Exception as e:
             return f"Error al verificar disponibilidad: {str(e)}"
         if available:
-            return f"El {vehicle.name} está disponible del {start_date} al {end_date}."
+            days = (_date.fromisoformat(end_date) - _date.fromisoformat(start_date)).days
+            total = days * vehicle.segment.price_per_day
+            return (
+                f"El {vehicle.name} está disponible del {start_date} al {end_date}. "
+                f"Precio: ${vehicle.segment.price_per_day:,}/día × {days} días = ${total:,} total."
+            )
         return f"El {vehicle.name} no está disponible en esas fechas."
 
     @tool
@@ -57,6 +63,13 @@ def create_tools(service: ReservationService) -> List:
             start_date: Fecha de inicio en formato YYYY-MM-DD
             end_date: Fecha de fin en formato YYYY-MM-DD
         """
+        from datetime import date as _date
+        vehicle = service.get_vehicle_by_name(vehicle_name)
+        price_line = ""
+        if vehicle:
+            days = (_date.fromisoformat(end_date) - _date.fromisoformat(start_date)).days
+            total = days * vehicle.segment.price_per_day
+            price_line = f"\n  Total: ${total:,} ({days} días × ${vehicle.segment.price_per_day:,}/día)"
         try:
             reservation = service.create_reservation(
                 vehicle_name=vehicle_name,
@@ -72,6 +85,7 @@ def create_tools(service: ReservationService) -> List:
                 f"  Cliente: {customer_name}\n"
                 f"  Teléfono: {customer_phone}\n"
                 f"  Fechas: {start_date} al {end_date}"
+                f"{price_line}"
             )
         except ValueError as e:
             return f"No se pudo crear la reserva: {str(e)}"

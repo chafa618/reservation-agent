@@ -44,6 +44,57 @@ class ReservationService:
     def get_all_vehicles(self) -> List[Vehicle]:
         return self.db.query(Vehicle).all()
 
+    def get_vehicle_by_id(self, vehicle_id: int) -> Optional[Vehicle]:
+        return self.db.query(Vehicle).filter(Vehicle.id == vehicle_id).first()
+
+    def create_vehicle(
+        self,
+        name: str,
+        segment_id: int,
+        transmission: str,
+        fuel_type: str,
+        seats: int,
+        available_from: date,
+        available_to: date,
+    ) -> Vehicle:
+        if not self.get_segment_by_id(segment_id):
+            raise ValueError(f"Segmento #{segment_id} no encontrado")
+        vehicle = Vehicle(
+            name=name,
+            segment_id=segment_id,
+            transmission=transmission,
+            fuel_type=fuel_type,
+            seats=seats,
+            available_from=available_from,
+            available_to=available_to,
+        )
+        self.db.add(vehicle)
+        self.db.commit()
+        self.db.refresh(vehicle)
+        return vehicle
+
+    def update_vehicle(self, vehicle_id: int, **kwargs) -> Vehicle:
+        vehicle = self.get_vehicle_by_id(vehicle_id)
+        if not vehicle:
+            raise ValueError(f"Vehículo #{vehicle_id} no encontrado")
+        if "segment_id" in kwargs and not self.get_segment_by_id(kwargs["segment_id"]):
+            raise ValueError(f"Segmento #{kwargs['segment_id']} no encontrado")
+        for key, value in kwargs.items():
+            if value is not None:
+                setattr(vehicle, key, value)
+        self.db.commit()
+        self.db.refresh(vehicle)
+        return vehicle
+
+    def delete_vehicle(self, vehicle_id: int) -> None:
+        vehicle = self.get_vehicle_by_id(vehicle_id)
+        if not vehicle:
+            raise ValueError(f"Vehículo #{vehicle_id} no encontrado")
+        if vehicle.reservations:
+            raise ValueError(f"No se puede eliminar '{vehicle.name}': tiene reservas asociadas")
+        self.db.delete(vehicle)
+        self.db.commit()
+
     def get_vehicle_by_name(self, name: str) -> Optional[Vehicle]:
         return self.db.query(Vehicle).filter(
             Vehicle.name.ilike(f"%{name}%")

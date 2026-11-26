@@ -11,6 +11,7 @@ from models.database import Base, Vehicle, Segment, init_db
 from services.reservation_service import ReservationService
 from agents.reservation_agent import AgentSessionManager
 from api.reservations import router as reservations_router
+from api.vehicles import router as vehicles_router
 from api.segments import router as segments_router
 from api.admin import router as admin_router
 
@@ -75,6 +76,7 @@ app.add_middleware(
 )
 
 app.include_router(reservations_router)
+app.include_router(vehicles_router)
 app.include_router(segments_router)
 app.include_router(admin_router)
 
