@@ -1,6 +1,6 @@
 """Rule-based mock agent for running the demo without an OpenAI key."""
 import re
-from typing import Optional
+
 from services.reservation_service import ReservationService
 
 
@@ -140,7 +140,7 @@ class MockAgentExecutor:
             self._reset()
             return f"No se pudo confirmar la reserva: {str(e)}"
 
-    def _parse_date(self, text: str) -> Optional[str]:
+    def _parse_date(self, text: str) -> str | None:
         match = re.search(r'\d{4}-\d{2}-\d{2}', text)
         return match.group() if match else None
 

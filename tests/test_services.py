@@ -1,6 +1,8 @@
-import pytest
 from datetime import date
-from models.database import Vehicle, Reservation
+
+import pytest
+
+from models.database import Reservation, Vehicle
 from services.reservation_service import ReservationService
 
 

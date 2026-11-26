@@ -1,12 +1,14 @@
 """Telegram bot entry point."""
 import logging
 import sys
+
 from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
-from config import settings
+from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
+
 import models.database as db_module
-from models.database import Base, init_db
 from agents.reservation_agent import AgentSessionManager
+from config import settings
+from models.database import init_db
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",

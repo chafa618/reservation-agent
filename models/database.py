@@ -1,7 +1,8 @@
-from sqlalchemy import Column, Integer, String, DateTime, Date, ForeignKey, Enum, create_engine
+from datetime import datetime
+
+from sqlalchemy import Column, Date, DateTime, Enum, ForeignKey, Integer, String, create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship, sessionmaker
-from datetime import datetime
 
 Base = declarative_base()
 

@@ -1,14 +1,15 @@
-import pytest
-import uuid
 from datetime import date
+
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-import models.database as db_module
-from models.database import Base, Vehicle, Reservation, get_db
-from services.reservation_service import ReservationService
-from agents.mock_agent import MockAgentExecutor
+
 import main as app_module
+import models.database as db_module
+from agents.mock_agent import MockAgentExecutor
+from models.database import Base, Reservation, Vehicle, get_db
+from services.reservation_service import ReservationService
 
 
 @pytest.fixture

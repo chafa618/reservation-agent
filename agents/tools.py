@@ -1,9 +1,10 @@
-from typing import List
+
 from langchain.tools import tool
+
 from services.reservation_service import ReservationService
 
 
-def create_tools(service: ReservationService) -> List:
+def create_tools(service: ReservationService) -> list:
     @tool
     def list_vehicles() -> str:
         """Lista todos los vehículos disponibles para reservar."""

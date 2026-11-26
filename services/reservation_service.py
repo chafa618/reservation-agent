@@ -1,27 +1,28 @@
-from typing import List, Optional
 from datetime import date
+
 from sqlalchemy.orm import Session
-from models.database import Vehicle, Reservation, Segment
+
+from models.database import Reservation, Segment, Vehicle
 
 
 class ReservationService:
     def __init__(self, db: Session):
         self.db = db
 
-    def get_all_segments(self) -> List[Segment]:
+    def get_all_segments(self) -> list[Segment]:
         return self.db.query(Segment).all()
 
-    def get_segment_by_id(self, segment_id: int) -> Optional[Segment]:
+    def get_segment_by_id(self, segment_id: int) -> Segment | None:
         return self.db.query(Segment).filter(Segment.id == segment_id).first()
 
-    def create_segment(self, name: str, price_per_day: int, description: Optional[str] = None) -> Segment:
+    def create_segment(self, name: str, price_per_day: int, description: str | None = None) -> Segment:
         segment = Segment(name=name, price_per_day=price_per_day, description=description)
         self.db.add(segment)
         self.db.commit()
         self.db.refresh(segment)
         return segment
 
-    def update_segment(self, segment_id: int, price_per_day: int, description: Optional[str] = None) -> Segment:
+    def update_segment(self, segment_id: int, price_per_day: int, description: str | None = None) -> Segment:
         segment = self.get_segment_by_id(segment_id)
         if not segment:
             raise ValueError(f"Segmento #{segment_id} no encontrado")
@@ -41,10 +42,10 @@ class ReservationService:
         self.db.delete(segment)
         self.db.commit()
 
-    def get_all_vehicles(self) -> List[Vehicle]:
+    def get_all_vehicles(self) -> list[Vehicle]:
         return self.db.query(Vehicle).all()
 
-    def get_vehicle_by_id(self, vehicle_id: int) -> Optional[Vehicle]:
+    def get_vehicle_by_id(self, vehicle_id: int) -> Vehicle | None:
         return self.db.query(Vehicle).filter(Vehicle.id == vehicle_id).first()
 
     def create_vehicle(
@@ -95,7 +96,7 @@ class ReservationService:
         self.db.delete(vehicle)
         self.db.commit()
 
-    def get_vehicle_by_name(self, name: str) -> Optional[Vehicle]:
+    def get_vehicle_by_name(self, name: str) -> Vehicle | None:
         return self.db.query(Vehicle).filter(
             Vehicle.name.ilike(f"%{name}%")
         ).first()
@@ -108,10 +109,10 @@ class ReservationService:
         try:
             start = date.fromisoformat(start_date)
             end = date.fromisoformat(end_date)
-        except ValueError:
+        except ValueError as e:
             raise ValueError(
                 f"Formato de fecha inválido: '{start_date}' o '{end_date}'. Usá YYYY-MM-DD."
-            )
+            ) from e
 
         if start < vehicle.available_from or end > vehicle.available_to:
             return False
@@ -151,5 +152,5 @@ class ReservationService:
         self.db.refresh(reservation)
         return reservation
 
-    def get_all_reservations(self) -> List[Reservation]:
+    def get_all_reservations(self) -> list[Reservation]:
         return self.db.query(Reservation).order_by(Reservation.start_date).all()

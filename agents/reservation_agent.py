@@ -1,10 +1,11 @@
 from datetime import date, datetime
-from typing import Dict, Tuple
-from langchain.agents import create_openai_tools_agent, AgentExecutor
+
+from langchain.agents import AgentExecutor, create_openai_tools_agent
 from langchain.memory import ConversationBufferMemory
 from langchain.prompts import ChatPromptTemplate, MessagesPlaceholder
-from services.reservation_service import ReservationService
+
 from agents.tools import create_tools
+from services.reservation_service import ReservationService
 
 _SESSION_TTL_HOURS = 2
 _MAX_SESSIONS = 500
@@ -63,7 +64,7 @@ class AgentSessionManager:
         self.db_factory = db_factory
         self.llm = llm
         # value: (AgentExecutor, last_used_datetime)
-        self._sessions: Dict[str, Tuple[AgentExecutor, datetime]] = {}
+        self._sessions: dict[str, tuple[AgentExecutor, datetime]] = {}
 
     def process_message(self, user_id: str, message: str) -> str:
         self._evict_expired()

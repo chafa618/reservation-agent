@@ -1,8 +1,9 @@
-from typing import List
 from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+
 from models.database import get_db
 from models.schemas import VehicleSchema
 from services.reservation_service import ReservationService
@@ -30,7 +31,7 @@ class VehicleUpdate(BaseModel):
     available_to: date | None = None
 
 
-@router.get("", response_model=List[VehicleSchema])
+@router.get("", response_model=list[VehicleSchema])
 def list_vehicles(db: Session = Depends(get_db)):
     return ReservationService(db).get_all_vehicles()
 
@@ -48,7 +49,7 @@ def create_vehicle(body: VehicleCreate, db: Session = Depends(get_db)):
             available_to=body.available_to,
         )
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.put("/{vehicle_id}", response_model=VehicleSchema)
@@ -58,7 +59,7 @@ def update_vehicle(vehicle_id: int, body: VehicleUpdate, db: Session = Depends(g
             vehicle_id, **body.model_dump(exclude_none=True)
         )
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e)) from e
 
 
 @router.delete("/{vehicle_id}", status_code=204)
@@ -66,4 +67,4 @@ def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
     try:
         ReservationService(db).delete_vehicle(vehicle_id)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e

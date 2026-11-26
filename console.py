@@ -1,8 +1,10 @@
 """Console demo for the reservation agent. Runs without Telegram."""
 import sys
 from datetime import date
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+
 from config import settings
 from models.database import Base, Vehicle
 from services.reservation_service import ReservationService
@@ -28,6 +30,7 @@ def build_process_fn(service: ReservationService):
         sys.exit(1)
 
     from langchain_openai import ChatOpenAI
+
     from agents.reservation_agent import create_agent
 
     llm = ChatOpenAI(

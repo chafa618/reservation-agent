@@ -6,10 +6,12 @@ Drops and recreates all data each time so the state is always predictable.
 """
 import argparse
 from datetime import date
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+
 from config import settings
-from models.database import Base, Segment, Vehicle, Reservation
+from models.database import Base, Reservation, Segment, Vehicle
 
 # ---------------------------------------------------------------------------
 # Reference date: 2026-11-26

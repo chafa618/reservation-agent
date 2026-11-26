@@ -1,16 +1,17 @@
 import asyncio
-from typing import List
+
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
+
 from models.database import get_db
-from models.schemas import ReservationDetailSchema, MessageRequest
+from models.schemas import MessageRequest, ReservationDetailSchema
 from services.reservation_service import ReservationService
 
 router = APIRouter(prefix="/api")
 
 
-@router.get("/reservations", response_model=List[ReservationDetailSchema])
+@router.get("/reservations", response_model=list[ReservationDetailSchema])
 def get_reservations(db: Session = Depends(get_db)):
     service = ReservationService(db)
     reservations = service.get_all_reservations()

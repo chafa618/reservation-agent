@@ -1,7 +1,8 @@
-from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+
 from models.database import get_db
 from models.schemas import SegmentSchema
 from services.reservation_service import ReservationService
@@ -20,7 +21,7 @@ class SegmentUpdate(BaseModel):
     description: str | None = None
 
 
-@router.get("", response_model=List[SegmentSchema])
+@router.get("", response_model=list[SegmentSchema])
 def list_segments(db: Session = Depends(get_db)):
     return ReservationService(db).get_all_segments()
 
@@ -35,7 +36,7 @@ def update_segment(segment_id: int, body: SegmentUpdate, db: Session = Depends(g
     try:
         return ReservationService(db).update_segment(segment_id, body.price_per_day, body.description)
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e)) from e
 
 
 @router.delete("/{segment_id}", status_code=204)
@@ -43,4 +44,4 @@ def delete_segment(segment_id: int, db: Session = Depends(get_db)):
     try:
         ReservationService(db).delete_segment(segment_id)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e

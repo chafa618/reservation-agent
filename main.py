@@ -2,18 +2,18 @@
 import sys
 from contextlib import asynccontextmanager
 from datetime import date
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import sessionmaker
-from config import settings
+
 import models.database as db_module
-from models.database import Base, Vehicle, Segment, init_db
-from services.reservation_service import ReservationService
 from agents.reservation_agent import AgentSessionManager
-from api.reservations import router as reservations_router
-from api.vehicles import router as vehicles_router
-from api.segments import router as segments_router
 from api.admin import router as admin_router
+from api.reservations import router as reservations_router
+from api.segments import router as segments_router
+from api.vehicles import router as vehicles_router
+from config import settings
+from models.database import Segment, Vehicle, init_db
 
 DEMO_SEGMENTS = [
     {"name": "Economico", "price_per_day": 8000,  "description": "Hatchbacks y modelos base"},

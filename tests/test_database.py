@@ -1,5 +1,6 @@
 from datetime import date
-from models.database import Vehicle, Reservation
+
+from models.database import Reservation, Vehicle
 
 
 def test_vehicle_creation(test_db, test_segment):

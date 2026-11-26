@@ -1,13 +1,13 @@
-from pydantic import BaseModel
 from datetime import date, datetime
-from typing import Optional
+
+from pydantic import BaseModel
 
 
 class SegmentSchema(BaseModel):
     id: int
     name: str
     price_per_day: int
-    description: Optional[str] = None
+    description: str | None = None
 
     class Config:
         from_attributes = True
@@ -46,4 +46,4 @@ class ReservationDetailSchema(ReservationSchema):
 
 class MessageRequest(BaseModel):
     message: str
-    session_id: Optional[str] = "web-default"
+    session_id: str | None = "web-default"
