@@ -37,10 +37,8 @@ def _build_session_manager() -> AgentSessionManager:
         return None
 
     from langchain_openai import ChatOpenAI
-    db = db_module._SessionLocal()
-    service = ReservationService(db)
     llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=settings.openai_api_key)
-    return AgentSessionManager(service, llm)
+    return AgentSessionManager(db_factory=db_module._SessionLocal, llm=llm)
 
 
 @asynccontextmanager

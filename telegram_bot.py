@@ -6,7 +6,6 @@ from telegram.ext import Application, CommandHandler, MessageHandler, filters, C
 from config import settings
 import models.database as db_module
 from models.database import Base, init_db
-from services.reservation_service import ReservationService
 from agents.reservation_agent import AgentSessionManager
 
 logging.basicConfig(
@@ -18,8 +17,6 @@ logger = logging.getLogger(__name__)
 
 def build_session_manager() -> AgentSessionManager:
     init_db(settings.database_url)
-    db = db_module._SessionLocal()
-    service = ReservationService(db)
 
     from langchain_openai import ChatOpenAI
     llm = ChatOpenAI(
@@ -27,7 +24,7 @@ def build_session_manager() -> AgentSessionManager:
         temperature=0,
         api_key=settings.openai_api_key,
     )
-    return AgentSessionManager(service, llm)
+    return AgentSessionManager(db_factory=db_module._SessionLocal, llm=llm)
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

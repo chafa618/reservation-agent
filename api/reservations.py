@@ -1,5 +1,7 @@
+import asyncio
 from typing import List
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from models.database import get_db
 from models.schemas import ReservationDetailSchema, MessageRequest
@@ -30,5 +32,7 @@ def get_reservations(db: Session = Depends(get_db)):
 @router.post("/agent/message")
 async def agent_message(body: MessageRequest, request: Request):
     session_manager = request.app.state.session_manager
-    response = session_manager.process_message(body.session_id, body.message)
+    if session_manager is None:
+        return JSONResponse(status_code=503, content={"detail": "Agente no disponible: falta OPENAI_API_KEY."})
+    response = await asyncio.to_thread(session_manager.process_message, body.session_id, body.message)
     return {"response": response}

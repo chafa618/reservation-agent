@@ -21,8 +21,13 @@ class ReservationService:
         if not vehicle:
             return False
 
-        start = date.fromisoformat(start_date)
-        end = date.fromisoformat(end_date)
+        try:
+            start = date.fromisoformat(start_date)
+            end = date.fromisoformat(end_date)
+        except ValueError:
+            raise ValueError(
+                f"Formato de fecha inválido: '{start_date}' o '{end_date}'. Usá YYYY-MM-DD."
+            )
 
         if start < vehicle.available_from or end > vehicle.available_to:
             return False
