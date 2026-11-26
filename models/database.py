@@ -24,18 +24,30 @@ def get_db():
         db.close()
 
 
+class Segment(Base):
+    __tablename__ = "segments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False, unique=True)
+    price_per_day = Column(Integer, nullable=False)
+    description = Column(String, nullable=True)
+
+    vehicles = relationship("Vehicle", back_populates="segment")
+
+
 class Vehicle(Base):
     __tablename__ = "vehicles"
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False, index=True)
-    segment = Column(String, nullable=False)
+    segment_id = Column(Integer, ForeignKey("segments.id"), nullable=False)
     transmission = Column(Enum("AT", "MT", name="transmission_type"), nullable=False)
     fuel_type = Column(Enum("GNC", "NAFTA", "GASOIL", name="fuel_type"), nullable=False)
     seats = Column(Integer, nullable=False)
     available_from = Column(Date, nullable=False)
     available_to = Column(Date, nullable=False)
 
+    segment = relationship("Segment", back_populates="vehicles")
     reservations = relationship("Reservation", back_populates="vehicle")
 
 

@@ -2,16 +2,16 @@ from datetime import date
 from models.database import Vehicle, Reservation
 
 
-def test_vehicle_creation(test_db):
-    vehicle = Vehicle(name="Toyota Corolla", segment="sedan", transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
+def test_vehicle_creation(test_db, test_segment):
+    vehicle = Vehicle(name="Toyota Corolla", segment_id=test_segment.id, transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
     test_db.add(vehicle)
     test_db.commit()
     assert vehicle.id is not None
     assert vehicle.name == "Toyota Corolla"
 
 
-def test_reservation_creation(test_db):
-    vehicle = Vehicle(name="Toyota Corolla", segment="sedan", transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
+def test_reservation_creation(test_db, test_segment):
+    vehicle = Vehicle(name="Toyota Corolla", segment_id=test_segment.id, transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
     test_db.add(vehicle)
     test_db.commit()
 
@@ -28,8 +28,8 @@ def test_reservation_creation(test_db):
     assert reservation.vehicle_id == vehicle.id
 
 
-def test_reservation_vehicle_relationship(test_db):
-    vehicle = Vehicle(name="Ford Focus", segment="hatchback", transmission="MT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
+def test_reservation_vehicle_relationship(test_db, test_segment):
+    vehicle = Vehicle(name="Ford Focus", segment_id=test_segment.id, transmission="MT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
     test_db.add(vehicle)
     test_db.commit()
 

@@ -7,9 +7,9 @@ from agents.mock_agent import MockAgentExecutor
 
 
 @pytest.fixture
-def service(test_db):
-    test_db.add(Vehicle(name="Toyota Corolla", segment="sedan",    transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
-    test_db.add(Vehicle(name="Ford Focus",     segment="hatchback", transmission="MT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
+def service(test_db, test_segment):
+    test_db.add(Vehicle(name="Toyota Corolla", segment_id=test_segment.id, transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
+    test_db.add(Vehicle(name="Ford Focus",     segment_id=test_segment.id, transmission="MT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
     test_db.commit()
     return ReservationService(test_db)
 

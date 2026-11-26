@@ -3,10 +3,20 @@ from datetime import date, datetime
 from typing import Optional
 
 
+class SegmentSchema(BaseModel):
+    id: int
+    name: str
+    price_per_day: int
+    description: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
 class VehicleSchema(BaseModel):
     id: int
     name: str
-    segment: str
+    segment: SegmentSchema
     transmission: str
     fuel_type: str
     seats: int

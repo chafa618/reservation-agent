@@ -36,7 +36,11 @@ def client(tmp_path):
         db_module._SessionLocal = TestSession
 
         seed_db = TestSession()
-        seed_db.add(Vehicle(name="Toyota Corolla", segment="sedan", transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
+        from models.database import Segment
+        seg = Segment(name="Plata", price_per_day=12000, description="Sedans AT")
+        seed_db.add(seg)
+        seed_db.flush()
+        seed_db.add(Vehicle(name="Toyota Corolla", segment_id=seg.id, transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
         seed_db.commit()
         seed_db.close()
 

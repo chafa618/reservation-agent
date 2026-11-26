@@ -9,73 +9,33 @@ from datetime import date
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from config import settings
-from models.database import Base, Vehicle, Reservation
+from models.database import Base, Segment, Vehicle, Reservation
 
 # ---------------------------------------------------------------------------
 # Reference date: 2026-11-26
 # ---------------------------------------------------------------------------
 
+SEGMENTS = [
+    {"name": "Economico", "price_per_day": 8000,  "description": "Hatchbacks y modelos base"},
+    {"name": "Plata",     "price_per_day": 12000, "description": "Sedans AT de gama media-alta"},
+    {"name": "SUV",       "price_per_day": 15000, "description": "SUVs y crossovers"},
+    {"name": "PickUp",    "price_per_day": 18000, "description": "Camionetas y pickups"},
+]
+
+# (name, segment_name, transmission, fuel_type, seats, available_from, available_to)
 VEHICLES = [
     # id 1 — ocupado ahora
-    {
-        "name": "Toyota Corolla",
-        "segment": "sedan",
-        "transmission": "AT",
-        "fuel_type": "NAFTA",
-        "seats": 5,
-        "available_from": date(2026, 1, 1),
-        "available_to": date(2026, 12, 31),
-    },
+    ("Toyota Corolla", "Plata",    "AT", "NAFTA",  5, date(2026, 1, 1), date(2026, 12, 31)),
     # id 2 — libre hoy, reserva futura
-    {
-        "name": "Ford Focus",
-        "segment": "hatchback",
-        "transmission": "MT",
-        "fuel_type": "NAFTA",
-        "seats": 5,
-        "available_from": date(2026, 1, 1),
-        "available_to": date(2026, 12, 31),
-    },
+    ("Ford Focus",     "Economico","MT", "NAFTA",  5, date(2026, 1, 1), date(2026, 12, 31)),
     # id 3 — múltiples reservas con gaps
-    {
-        "name": "Honda Civic",
-        "segment": "sedan",
-        "transmission": "AT",
-        "fuel_type": "GNC",
-        "seats": 5,
-        "available_from": date(2026, 1, 1),
-        "available_to": date(2026, 12, 31),
-    },
+    ("Honda Civic",    "Plata",    "AT", "GNC",    5, date(2026, 1, 1), date(2026, 12, 31)),
     # id 4 — libre ahora, reserva pasada
-    {
-        "name": "Nissan Versa",
-        "segment": "económico",
-        "transmission": "MT",
-        "fuel_type": "GNC",
-        "seats": 5,
-        "available_from": date(2026, 1, 1),
-        "available_to": date(2026, 12, 31),
-    },
+    ("Nissan Versa",   "Economico","MT", "GNC",    5, date(2026, 1, 1), date(2026, 12, 31)),
     # id 5 — completamente libre, sin historial
-    {
-        "name": "Chevrolet Cruze",
-        "segment": "sedan",
-        "transmission": "AT",
-        "fuel_type": "GASOIL",
-        "seats": 5,
-        "available_from": date(2026, 1, 1),
-        "available_to": date(2026, 12, 31),
-    },
+    ("Chevrolet Cruze","Plata",    "AT", "GASOIL", 5, date(2026, 1, 1), date(2026, 12, 31)),
     # id 6 — en mantenimiento, disponible recién en 2027
-    {
-        "name": "Volkswagen Golf",
-        "segment": "hatchback",
-        "transmission": "MT",
-        "fuel_type": "NAFTA",
-        "seats": 5,
-        "available_from": date(2027, 1, 1),
-        "available_to": date(2027, 12, 31),
-    },
+    ("Volkswagen Golf","Economico","MT", "NAFTA",  5, date(2027, 1, 1), date(2027, 12, 31)),
 ]
 
 # Reservations defined as (vehicle_name, customer_name, phone, start, end)
@@ -104,13 +64,29 @@ def run(database_url: str) -> None:
     Session = sessionmaker(bind=engine)
     db = Session()
 
+    # Insert segments
+    segment_map = {}
+    for s in SEGMENTS:
+        obj = Segment(**s)
+        db.add(obj)
+        db.flush()
+        segment_map[s["name"]] = obj
+
     # Insert vehicles and keep name→obj map
     vehicle_map = {}
-    for v in VEHICLES:
-        obj = Vehicle(**v)
+    for (vname, seg_name, trans, fuel, seats, avail_from, avail_to) in VEHICLES:
+        obj = Vehicle(
+            name=vname,
+            segment_id=segment_map[seg_name].id,
+            transmission=trans,
+            fuel_type=fuel,
+            seats=seats,
+            available_from=avail_from,
+            available_to=avail_to,
+        )
         db.add(obj)
-        db.flush()  # populate obj.id
-        vehicle_map[v["name"]] = obj
+        db.flush()
+        vehicle_map[vname] = obj
 
     for (vname, cname, phone, start, end) in RESERVATIONS:
         db.add(Reservation(

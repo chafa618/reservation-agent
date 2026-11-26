@@ -23,6 +23,8 @@
 - Database: PostgreSQL preferred, SQLite acceptable for MVP
 - No external payment processing (MVP stage)
 - Code must be prepared for calendar integration (interface design matters)
+- Environments managed with `uv`: dependencies in `pyproject.toml` (`uv.lock` committed), install with `uv sync`, run with `uv run <command>` (e.g. `uv run pytest tests/ -v`). Python pinned to 3.11 via `.python-version`; the pinned old versions (psycopg2-binary 2.9.9, pydantic-core 2.14.1, tiktoken 0.5.2) have no wheels for 3.13
+- `httpx` pinned to `0.24.1` because `python-telegram-bot==20.3` requires `httpx<0.25`
 
 ## Review Focus
 
@@ -40,7 +42,9 @@ These five scenarios are most likely to cause issues in production:
 
 ```
 reservation-agent/
-├── requirements.txt              # Dependencies
+├── pyproject.toml               # Dependencies (uv)
+├── uv.lock                      # Locked versions
+├── .python-version              # Python 3.11
 ├── .env.example                 # Configuration template
 ├── main.py                      # FastAPI app entry point
 ├── telegram_bot.py              # Telegram bot main loop
@@ -88,7 +92,8 @@ reservation-agent/
 ## Task 1: Project Setup & Configuration
 
 **Files:**
-- Create: `requirements.txt`
+- Create: `pyproject.toml`
+- Create: `.python-version`
 - Create: `.env.example`
 - Create: `config.py`
 - Create: `tests/conftest.py`
@@ -96,23 +101,9 @@ reservation-agent/
 **Interfaces:**
 - Produces: `config.Settings` class with all env vars (DB_URL, TELEGRAM_TOKEN, OPENAI_API_KEY, etc.)
 
-- [ ] **Step 1: Create `requirements.txt` with core dependencies**
+- [ ] **Step 1: Create `pyproject.toml` with dependencies, then run `uv sync`**
 
-```
-fastapi==0.104.1
-uvicorn==0.24.0
-python-telegram-bot==20.3
-langchain==0.1.0
-langchain-openai==0.0.5
-sqlalchemy==2.0.23
-pydantic==2.5.0
-pydantic-settings==2.1.0
-psycopg2-binary==2.9.9
-pytest==7.4.3
-pytest-asyncio==0.21.1
-httpx==0.25.1
-python-dotenv==1.0.0
-```
+Runtime deps under `[project].dependencies`, `pytest==7.4.3` and `pytest-asyncio==0.21.1` under `[dependency-groups].dev`, `requires-python = ">=3.11"`. Use `httpx==0.24.1` (not 0.25; telegram 20.3 needs `<0.25`). Run `uv python pin 3.11`, then `uv lock && uv sync`.
 
 - [ ] **Step 2: Create `.env.example`**
 
@@ -161,13 +152,13 @@ def test_db():
 
 - [ ] **Step 5: Verify imports work**
 
-Run: `python -c "from config import Settings; print('OK')"`
+Run: `uv run python -c "from config import Settings; print('OK')"`
 Expected: OK
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add requirements.txt .env.example config.py tests/conftest.py
+git add pyproject.toml uv.lock .python-version .env.example config.py tests/conftest.py
 git commit -m "setup: initial project configuration"
 ```
 

@@ -7,26 +7,42 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import sessionmaker
 from config import settings
 import models.database as db_module
-from models.database import Base, Vehicle, init_db
+from models.database import Base, Vehicle, Segment, init_db
 from services.reservation_service import ReservationService
 from agents.reservation_agent import AgentSessionManager
 from api.reservations import router as reservations_router
+from api.segments import router as segments_router
 from api.admin import router as admin_router
 
+DEMO_SEGMENTS = [
+    {"name": "Economico", "price_per_day": 8000,  "description": "Hatchbacks y modelos base"},
+    {"name": "Plata",     "price_per_day": 12000, "description": "Sedans AT de gama media-alta"},
+    {"name": "SUV",       "price_per_day": 15000, "description": "SUVs y crossovers"},
+    {"name": "PickUp",    "price_per_day": 18000, "description": "Camionetas y pickups"},
+]
+
 DEMO_VEHICLES = [
-    {"name": "Toyota Corolla", "segment": "sedan",    "transmission": "AT", "fuel_type": "NAFTA",  "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
-    {"name": "Ford Focus",     "segment": "hatchback","transmission": "MT", "fuel_type": "NAFTA",  "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
-    {"name": "Chevrolet Cruze","segment": "sedan",    "transmission": "AT", "fuel_type": "GASOIL", "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {"name": "Toyota Corolla", "segment_name": "Plata",    "transmission": "AT", "fuel_type": "NAFTA",  "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {"name": "Ford Focus",     "segment_name": "Economico","transmission": "MT", "fuel_type": "NAFTA",  "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {"name": "Chevrolet Cruze","segment_name": "Plata",    "transmission": "AT", "fuel_type": "GASOIL", "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
 ]
 
 
 def _seed_demo_data() -> None:
     db = db_module._SessionLocal()
     try:
-        if not db.query(Vehicle).first():
-            for v in DEMO_VEHICLES:
-                db.add(Vehicle(**v))
-            db.commit()
+        if db.query(Segment).first():
+            return
+        segment_map = {}
+        for s in DEMO_SEGMENTS:
+            obj = Segment(**s)
+            db.add(obj)
+            db.flush()
+            segment_map[s["name"]] = obj
+        for v in DEMO_VEHICLES:
+            vdata = {k: val for k, val in v.items() if k != "segment_name"}
+            db.add(Vehicle(segment_id=segment_map[v["segment_name"]].id, **vdata))
+        db.commit()
     finally:
         db.close()
 
@@ -59,6 +75,7 @@ app.add_middleware(
 )
 
 app.include_router(reservations_router)
+app.include_router(segments_router)
 app.include_router(admin_router)
 
 
