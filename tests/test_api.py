@@ -19,10 +19,10 @@ def client(tmp_path):
     Base.metadata.create_all(engine)
     TestSession = sessionmaker(bind=engine)
 
-    # override_get_db reads db_module._SessionLocal dynamically so it always uses
+    # override_get_db reads db_module.SessionLocal dynamically so it always uses
     # whatever session factory is current — even after lifespan resets it
     def override_get_db():
-        db = db_module._SessionLocal()
+        db = db_module.SessionLocal()
         try:
             yield db
         finally:
@@ -32,9 +32,9 @@ def client(tmp_path):
 
     service_db = None
     with TestClient(app_module.app) as c:
-        # lifespan has already run and reset db_module._SessionLocal to prod;
+        # lifespan has already run and reset db_module.SessionLocal to prod;
         # override it now so all subsequent DB access goes to the test DB
-        db_module._SessionLocal = TestSession
+        db_module.SessionLocal = TestSession
 
         seed_db = TestSession()
         from models.database import Segment
@@ -75,7 +75,7 @@ def test_get_reservations_empty(client):
 
 
 def test_get_reservations_with_data(client):
-    db = db_module._SessionLocal()
+    db = db_module.SessionLocal()
     vehicle = db.query(Vehicle).filter(Vehicle.name.ilike("%Corolla%")).first()
     db.add(Reservation(
         vehicle_id=vehicle.id,

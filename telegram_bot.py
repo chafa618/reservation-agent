@@ -26,7 +26,7 @@ def build_session_manager() -> AgentSessionManager:
         temperature=0,
         api_key=settings.openai_api_key,
     )
-    return AgentSessionManager(db_factory=db_module._SessionLocal, llm=llm)
+    return AgentSessionManager(db_factory=db_module.SessionLocal, llm=llm)
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

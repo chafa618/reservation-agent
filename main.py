@@ -30,7 +30,7 @@ DEMO_VEHICLES = [
 
 
 def _seed_demo_data() -> None:
-    db = db_module._SessionLocal()
+    db = db_module.SessionLocal()
     try:
         if db.query(Segment).first():
             return
@@ -55,7 +55,7 @@ def _build_session_manager() -> AgentSessionManager:
 
     from langchain_openai import ChatOpenAI
     llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=settings.openai_api_key)
-    return AgentSessionManager(db_factory=db_module._SessionLocal, llm=llm)
+    return AgentSessionManager(db_factory=db_module.SessionLocal, llm=llm)
 
 
 @asynccontextmanager

@@ -7,18 +7,18 @@ from sqlalchemy.orm import relationship, sessionmaker
 Base = declarative_base()
 
 # Populated by init_db() at startup; routers import get_db from here
-_SessionLocal: sessionmaker | None = None
+SessionLocal: sessionmaker | None = None
 
 
 def init_db(database_url: str) -> None:
-    global _SessionLocal
+    global SessionLocal
     engine = create_engine(database_url)
     Base.metadata.create_all(engine)
-    _SessionLocal = sessionmaker(bind=engine)
+    SessionLocal = sessionmaker(bind=engine)
 
 
 def get_db():
-    db = _SessionLocal()
+    db = SessionLocal()
     try:
         yield db
     finally:
