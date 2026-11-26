@@ -1,2 +1,108 @@
-# ReservationService tests
-# To be implemented in Task 3
+import pytest
+from datetime import date
+from models.database import Vehicle, Reservation
+from services.reservation_service import ReservationService
+
+
+@pytest.fixture
+def service(test_db):
+    vehicle = Vehicle(name="Toyota Corolla", available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
+    test_db.add(vehicle)
+    test_db.commit()
+    return ReservationService(test_db)
+
+
+def test_get_all_vehicles(service):
+    vehicles = service.get_all_vehicles()
+    assert len(vehicles) == 1
+    assert vehicles[0].name == "Toyota Corolla"
+
+
+def test_get_vehicle_by_name_exact(service):
+    vehicle = service.get_vehicle_by_name("Toyota Corolla")
+    assert vehicle is not None
+    assert vehicle.name == "Toyota Corolla"
+
+
+def test_get_vehicle_by_name_partial(service):
+    vehicle = service.get_vehicle_by_name("Corolla")
+    assert vehicle is not None
+
+
+def test_get_vehicle_by_name_not_found(service):
+    assert service.get_vehicle_by_name("Ferrari") is None
+
+
+def test_check_availability_free_slot(service):
+    assert service.check_availability("Corolla", "2026-02-01", "2026-02-05") is True
+
+
+def test_check_availability_conflict(service, test_db):
+    vehicle = service.get_vehicle_by_name("Corolla")
+    test_db.add(Reservation(
+        vehicle_id=vehicle.id,
+        customer_name="Juan",
+        customer_phone="+54911",
+        start_date=date(2026, 2, 1),
+        end_date=date(2026, 2, 5),
+    ))
+    test_db.commit()
+
+    # Overlaps existing reservation
+    assert service.check_availability("Corolla", "2026-02-03", "2026-02-07") is False
+
+
+def test_check_availability_adjacent_ok(service, test_db):
+    vehicle = service.get_vehicle_by_name("Corolla")
+    test_db.add(Reservation(
+        vehicle_id=vehicle.id,
+        customer_name="Juan",
+        customer_phone="+54911",
+        start_date=date(2026, 2, 1),
+        end_date=date(2026, 2, 5),
+    ))
+    test_db.commit()
+
+    # Starts exactly when previous ends — should be available
+    assert service.check_availability("Corolla", "2026-02-06", "2026-02-10") is True
+
+
+def test_check_availability_outside_vehicle_window(service):
+    # Vehicle only available through 2026-12-31
+    assert service.check_availability("Corolla", "2027-01-01", "2027-01-05") is False
+
+
+def test_check_availability_unknown_vehicle(service):
+    assert service.check_availability("Ferrari", "2026-02-01", "2026-02-05") is False
+
+
+def test_create_reservation_success(service):
+    reservation = service.create_reservation(
+        vehicle_name="Corolla",
+        customer_name="Juan Pérez",
+        customer_phone="+5491234567890",
+        start_date="2026-02-01",
+        end_date="2026-02-05",
+    )
+    assert reservation.id is not None
+    assert reservation.customer_name == "Juan Pérez"
+
+
+def test_create_reservation_double_booking_raises(service):
+    service.create_reservation("Corolla", "Juan", "+54911", "2026-02-01", "2026-02-05")
+
+    with pytest.raises(ValueError, match="no está disponible"):
+        service.create_reservation("Corolla", "Maria", "+54922", "2026-02-03", "2026-02-07")
+
+
+def test_create_reservation_unknown_vehicle_raises(service):
+    with pytest.raises(ValueError, match="no encontrado"):
+        service.create_reservation("Ferrari", "Juan", "+54911", "2026-02-01", "2026-02-05")
+
+
+def test_get_all_reservations_ordered(service):
+    service.create_reservation("Corolla", "Maria", "+54922", "2026-03-01", "2026-03-03")
+    service.create_reservation("Corolla", "Juan", "+54911", "2026-02-01", "2026-02-05")
+
+    reservations = service.get_all_reservations()
+    assert reservations[0].start_date < reservations[1].start_date
