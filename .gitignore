@@ -11,3 +11,6 @@ venv/
 .DS_Store
 *.sqlite
 *.sqlite3
+
+# Claude Code — settings.local.json es personal, settings.json se commitea
+.claude/settings.local.json

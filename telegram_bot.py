@@ -56,6 +56,16 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
     logger.error("Error en el bot: %s", context.error)
 
 
+def build_bot_app(session_manager: AgentSessionManager) -> Application:
+    """Build a configured Application without starting it."""
+    app = Application.builder().token(settings.telegram_token).build()
+    app.bot_data["session_manager"] = session_manager
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    app.add_error_handler(error_handler)
+    return app
+
+
 def main() -> None:
     if not settings.telegram_token:
         print("Error: falta TELEGRAM_TOKEN en el .env", file=sys.stderr)
@@ -65,13 +75,7 @@ def main() -> None:
         sys.exit(1)
 
     session_manager = build_session_manager()
-
-    app = Application.builder().token(settings.telegram_token).build()
-    app.bot_data["session_manager"] = session_manager
-
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    app.add_error_handler(error_handler)
+    app = build_bot_app(session_manager)
 
     logger.info("Bot iniciado. Esperando mensajes...")
     app.run_polling(drop_pending_updates=True)

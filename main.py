@@ -1,4 +1,5 @@
 """FastAPI application entry point."""
+import asyncio
 import sys
 from contextlib import asynccontextmanager
 from datetime import date
@@ -62,8 +63,23 @@ def _build_session_manager() -> AgentSessionManager:
 async def lifespan(app: FastAPI):
     init_db(settings.database_url)
     _seed_demo_data()
-    app.state.session_manager = _build_session_manager()
+    session_manager = _build_session_manager()
+    app.state.session_manager = session_manager
+
+    bot_app = None
+    if settings.telegram_token and session_manager:
+        from telegram_bot import build_bot_app
+        bot_app = build_bot_app(session_manager)
+        await bot_app.initialize()
+        await bot_app.start()
+        await bot_app.updater.start_polling(drop_pending_updates=True)
+
     yield
+
+    if bot_app:
+        await bot_app.updater.stop()
+        await bot_app.stop()
+        await bot_app.shutdown()
 
 
 app = FastAPI(title="Reservation Agent API", lifespan=lifespan)
