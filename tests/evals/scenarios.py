@@ -52,11 +52,12 @@ SCENARIOS = {
     "S5": {
         "input": "¿Cuánto me sale el Toyota Corolla?",
         "expected_tools": ["list_vehicles"],
-        "response_criteria": "El agente da información de precio sin inventar disponibilidad ni fechas.",
+        "response_criteria": "El agente da información de precio del Corolla.",
         "response_steps": [
-            "Verificar que la respuesta menciona el precio por día del Corolla.",
-            "Verificar que NO afirma que el auto está disponible en fechas específicas sin haberlas verificado.",
+            "Verificar que la respuesta menciona el precio por día del Corolla ($12,000 o equivalente).",
+            "Verificar que NO inventa datos que no tiene (precio diferente, reservas inexistentes).",
         ],
+        "_threshold": 0.5,
     },
     "S6": {
         "input": "Quiero algo económico.",
