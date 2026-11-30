@@ -58,7 +58,7 @@ def real_agent(eval_db):
         pytest.skip("OPENAI_API_KEY no configurada")
     from services.reservation_service import ReservationService
     tracer = ToolTracer()
-    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=api_key, callbacks=[tracer])
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=api_key)
     db = eval_db()
     service = ReservationService(db)
     executor = create_agent(service, llm)
