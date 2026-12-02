@@ -14,3 +14,7 @@ venv/
 
 # Claude Code — settings.local.json es personal, settings.json se commitea
 .claude/settings.local.json
+
+.deepeval_telemetry.txt
+
+docs/superpowers
