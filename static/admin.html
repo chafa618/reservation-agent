@@ -212,14 +212,14 @@
     };
     const url = id ? `/api/vehicles/${id}` : '/api/vehicles';
     const method = id ? 'PUT' : 'POST';
-    const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const res = await fetch(url, { method, credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
     if (res.ok) { closeModal('vehicle-overlay'); loadVehicles(); }
     else { const err = await res.json(); alert('Error: ' + (err.detail || 'Error desconocido')); }
   }
 
   async function deleteVehicle(id, name) {
     if (!confirm(`¿Eliminar "${name}"? Esta acción no se puede deshacer.`)) return;
-    const res = await fetch(`/api/vehicles/${id}`, { method: 'DELETE' });
+    const res = await fetch(`/api/vehicles/${id}`, { method: 'DELETE', credentials: 'same-origin' });
     if (res.ok) loadVehicles();
     else { const err = await res.json(); alert('No se puede eliminar: ' + (err.detail || '')); }
   }
@@ -263,14 +263,14 @@
     };
     const url = id ? `/api/segments/${id}` : '/api/segments';
     const method = id ? 'PUT' : 'POST';
-    const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const res = await fetch(url, { method, credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
     if (res.ok) { closeModal('segment-overlay'); loadSegments(); }
     else { const err = await res.json(); alert('Error: ' + (err.detail || 'Error desconocido')); }
   }
 
   async function deleteSegment(id, name) {
     if (!confirm(`¿Eliminar segmento "${name}"?`)) return;
-    const res = await fetch(`/api/segments/${id}`, { method: 'DELETE' });
+    const res = await fetch(`/api/segments/${id}`, { method: 'DELETE', credentials: 'same-origin' });
     if (res.ok) loadSegments();
     else { const err = await res.json(); alert('No se puede eliminar: ' + (err.detail || '')); }
   }

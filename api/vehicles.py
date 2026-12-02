@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from api.auth import require_admin
 from models.database import get_db
 from models.schemas import VehicleSchema
 from services.reservation_service import ReservationService
@@ -37,7 +38,7 @@ def list_vehicles(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=VehicleSchema, status_code=201)
-def create_vehicle(body: VehicleCreate, db: Session = Depends(get_db)):
+def create_vehicle(body: VehicleCreate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
     try:
         return ReservationService(db).create_vehicle(
             name=body.name,
@@ -53,7 +54,7 @@ def create_vehicle(body: VehicleCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{vehicle_id}", response_model=VehicleSchema)
-def update_vehicle(vehicle_id: int, body: VehicleUpdate, db: Session = Depends(get_db)):
+def update_vehicle(vehicle_id: int, body: VehicleUpdate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
     try:
         return ReservationService(db).update_vehicle(
             vehicle_id, **body.model_dump(exclude_none=True)
@@ -63,7 +64,7 @@ def update_vehicle(vehicle_id: int, body: VehicleUpdate, db: Session = Depends(g
 
 
 @router.delete("/{vehicle_id}", status_code=204)
-def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
+def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db), _: str = Depends(require_admin)):
     try:
         ReservationService(db).delete_vehicle(vehicle_id)
     except ValueError as e:

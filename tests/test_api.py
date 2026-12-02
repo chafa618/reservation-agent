@@ -103,6 +103,7 @@ def test_agent_message_endpoint(client):
 
 
 def test_admin_page(client):
-    response = client.get("/admin")
+    from config import settings
+    response = client.get("/admin", auth=(settings.admin_username, settings.admin_password))
     assert response.status_code == 200
     assert "Reservas" in response.text

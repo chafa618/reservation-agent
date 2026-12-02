@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: reservation-agent
+    runtime: python
+    buildCommand: pip install uv && uv sync --frozen
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///./reservations.db
+      - key: DEBUG
+        value: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: TELEGRAM_TOKEN
+        sync: false
