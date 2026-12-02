@@ -16,5 +16,6 @@
   },
   "pylint.enabled": false,
   "ruff.nativeServer": "on",
-  "ruff.importStrategy": "fromEnvironment"
+  "ruff.importStrategy": "fromEnvironment",
+  "python.terminal.useEnvFile": true
 }
