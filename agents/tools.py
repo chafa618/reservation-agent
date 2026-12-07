@@ -301,7 +301,6 @@ def create_tools(service: ReservationService) -> list:
         """
         from datetime import date as _date
 
-        vehicle = service.get_vehicle_by_id(vehicle_id)
         try:
             reservation = service.create_reservation(
                 vehicle_id=vehicle_id,
@@ -310,30 +309,31 @@ def create_tools(service: ReservationService) -> list:
                 start_date=start_date,
                 end_date=end_date,
             )
-            days = (_date.fromisoformat(end_date) - _date.fromisoformat(start_date)).days
-            total = days * vehicle.segment.price_per_day if vehicle else 0
             return {
                 "status": "ok",
                 "data": {
                     "reservation_id": reservation.id,
                     "vehicle_id": vehicle_id,
-                    "vehicle_name": vehicle.name if vehicle else str(vehicle_id),
+                    "vehicle_name": reservation.vehicle.name,
                     "customer_name": customer_name,
                     "customer_phone": customer_phone,
                     "start_date": start_date,
                     "end_date": end_date,
-                    "days": days,
-                    "total_price": total,
+                    "days": (
+                        _date.fromisoformat(end_date) - _date.fromisoformat(start_date)
+                    ).days,
+                    "price_per_day": reservation.price_per_day,
+                    "total_price": reservation.total_price,
                 },
                 "formatted": (
                     f"¡Reserva confirmada!\n"
                     f"  Número: #{reservation.id}\n"
-                    f"  Vehículo: {vehicle.name if vehicle else vehicle_id}\n"
+                    f"  Vehículo: {reservation.vehicle.name}\n"
                     f"  Cliente: {customer_name} | Tel: {customer_phone}\n"
                     f"  Fechas: {start_date} al {end_date}\n"
-                    f"  Total: ${total:,} ({days} días × ${vehicle.segment.price_per_day:,}/día)"
-                    if vehicle
-                    else f"¡Reserva confirmada! Número: #{reservation.id}"
+                    f"  Total: ${reservation.total_price:,} "
+                    f"({((_date.fromisoformat(end_date) - _date.fromisoformat(start_date)).days)} días "
+                    f"× ${reservation.price_per_day:,}/día)"
                 ),
             }
         except ValueError as e:

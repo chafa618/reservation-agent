@@ -34,6 +34,8 @@ class ReservationSchema(BaseModel):
     customer_phone: str
     start_date: date
     end_date: date
+    price_per_day: int | None = None
+    total_price: int | None = None
     created_at: datetime
 
     class Config:

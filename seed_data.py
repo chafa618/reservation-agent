@@ -119,6 +119,7 @@ def run(database_url: str) -> None:
 
     # Insert vehicles and keep name→obj map
     vehicle_map = {}
+    vehicle_price_map = {}  # vehicle_name → price_per_day
     for vname, seg_name, trans, fuel, seats, avail_from, avail_to in VEHICLES:
         obj = Vehicle(
             name=vname,
@@ -132,8 +133,11 @@ def run(database_url: str) -> None:
         db.add(obj)
         db.flush()
         vehicle_map[vname] = obj
+        vehicle_price_map[vname] = segment_map[seg_name].price_per_day
 
     for vname, cname, phone, start, end in RESERVATIONS:
+        days = (end - start).days
+        price = vehicle_price_map[vname]
         db.add(
             Reservation(
                 vehicle_id=vehicle_map[vname].id,
@@ -141,6 +145,8 @@ def run(database_url: str) -> None:
                 customer_phone=phone,
                 start_date=start,
                 end_date=end,
+                price_per_day=price,
+                total_price=days * price,
             )
         )
 

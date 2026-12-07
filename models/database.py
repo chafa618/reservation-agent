@@ -61,6 +61,8 @@ class Reservation(Base):
     customer_phone = Column(String)
     start_date = Column(Date)
     end_date = Column(Date)
+    price_per_day = Column(Integer, nullable=True)
+    total_price = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     vehicle = relationship("Vehicle", back_populates="reservations")

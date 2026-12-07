@@ -24,6 +24,8 @@ def get_reservations(db: Session = Depends(get_db)):
             customer_phone=r.customer_phone,
             start_date=r.start_date,
             end_date=r.end_date,
+            price_per_day=r.price_per_day,
+            total_price=r.total_price,
             created_at=r.created_at,
         )
         for r in reservations

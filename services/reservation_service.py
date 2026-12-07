@@ -160,12 +160,19 @@ class ReservationService:
         if not self.check_availability(vehicle_id, start_date, end_date):
             raise ValueError(f"El vehículo '{vehicle.name}' no está disponible en esas fechas")
 
+        start = date.fromisoformat(start_date)
+        end = date.fromisoformat(end_date)
+        days = (end - start).days
+        price_per_day = vehicle.segment.price_per_day
+
         reservation = Reservation(
             vehicle_id=vehicle.id,
             customer_name=customer_name,
             customer_phone=customer_phone,
-            start_date=date.fromisoformat(start_date),
-            end_date=date.fromisoformat(end_date),
+            start_date=start,
+            end_date=end,
+            price_per_day=price_per_day,
+            total_price=days * price_per_day,
         )
         self.db.add(reservation)
         self.db.commit()
