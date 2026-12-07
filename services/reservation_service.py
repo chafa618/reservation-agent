@@ -66,6 +66,9 @@ class ReservationService:
     def get_vehicle_by_id(self, vehicle_id: int) -> Vehicle | None:
         return self.db.query(Vehicle).filter(Vehicle.id == vehicle_id).first()
 
+    def get_vehicle_by_name(self, name: str) -> Vehicle | None:
+        return self.db.query(Vehicle).filter(Vehicle.name.ilike(f"%{name}%")).first()
+
     def create_vehicle(
         self,
         name: str,
@@ -114,11 +117,8 @@ class ReservationService:
         self.db.delete(vehicle)
         self.db.commit()
 
-    def get_vehicle_by_name(self, name: str) -> Vehicle | None:
-        return self.db.query(Vehicle).filter(Vehicle.name.ilike(f"%{name}%")).first()
-
-    def check_availability(self, vehicle_name: str, start_date: str, end_date: str) -> bool:
-        vehicle = self.get_vehicle_by_name(vehicle_name)
+    def check_availability(self, vehicle_id: int, start_date: str, end_date: str) -> bool:
+        vehicle = self.get_vehicle_by_id(vehicle_id)
         if not vehicle:
             return False
 
@@ -147,18 +147,18 @@ class ReservationService:
 
     def create_reservation(
         self,
-        vehicle_name: str,
+        vehicle_id: int,
         customer_name: str,
         customer_phone: str,
         start_date: str,
         end_date: str,
     ) -> Reservation:
-        vehicle = self.get_vehicle_by_name(vehicle_name)
+        vehicle = self.get_vehicle_by_id(vehicle_id)
         if not vehicle:
-            raise ValueError(f"Vehículo '{vehicle_name}' no encontrado")
+            raise ValueError(f"Vehículo #{vehicle_id} no encontrado")
 
-        if not self.check_availability(vehicle_name, start_date, end_date):
-            raise ValueError(f"El vehículo '{vehicle_name}' no está disponible en esas fechas")
+        if not self.check_availability(vehicle_id, start_date, end_date):
+            raise ValueError(f"El vehículo '{vehicle.name}' no está disponible en esas fechas")
 
         reservation = Reservation(
             vehicle_id=vehicle.id,

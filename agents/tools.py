@@ -7,6 +7,7 @@ from services.reservation_service import ReservationService
 
 def _vehicle_to_dict(v) -> dict:
     return {
+        "id": v.id,
         "name": v.name,
         "segment": v.segment.name,
         "transmission": v.transmission,
@@ -20,7 +21,7 @@ def _vehicle_to_dict(v) -> dict:
 
 def _format_vehicle_line(v) -> str:
     return (
-        f"- {v['name']} | {v['segment']} | {v['transmission']} | {v['fuel_type']} "
+        f"- [{v['id']}] {v['name']} | {v['segment']} | {v['transmission']} | {v['fuel_type']} "
         f"| {v['seats']} asientos | ${v['price_per_day']:,}/día "
         f"(disponible del {v['available_from']} al {v['available_to']})"
     )
@@ -38,6 +39,9 @@ def create_tools(service: ReservationService) -> list:
 
         NO usés esta tool si el usuario menciona combustible (GNC, nafta, gasoil) o
         tipo de caja (automática, manual) — en ese caso usá search_vehicles.
+
+        La respuesta incluye el campo `id` de cada vehículo. Usá ese id al llamar
+        check_availability o create_reservation.
 
         Nivel de operación: 1 (lectura, sin confirmación requerida).
         """
@@ -69,7 +73,7 @@ def create_tools(service: ReservationService) -> list:
                 {
                     "tool": "check_availability",
                     "reason": "Verificar si un vehículo está libre en fechas específicas",
-                    "params": {"vehicle_name": "<nombre del vehículo>"},
+                    "params": {"vehicle_id": "<id del vehículo>"},
                 },
             ],
         }
@@ -88,6 +92,9 @@ def create_tools(service: ReservationService) -> list:
         NO usés esta tool si el usuario no menciona ningún criterio (usá list_vehicles).
         NO usés esta tool para ver si un vehículo específico está libre en fechas
         concretas (usá check_availability).
+
+        La respuesta incluye el campo `id` de cada vehículo. Usá ese id al llamar
+        check_availability o create_reservation.
 
         Args:
             fuel_type: Tipo de combustible. Valores: "GNC", "NAFTA", "GASOIL".
@@ -159,13 +166,13 @@ def create_tools(service: ReservationService) -> list:
                 {
                     "tool": "check_availability",
                     "reason": "Verificar si un vehículo está libre en las fechas que el cliente necesita",
-                    "params": {"vehicle_name": "<nombre del vehículo>"},
+                    "params": {"vehicle_id": "<id del vehículo>"},
                 }
             ],
         }
 
     @tool
-    def check_availability(vehicle_name: str, start_date: str, end_date: str) -> dict:
+    def check_availability(vehicle_id: int, start_date: str, end_date: str) -> dict:
         """Verifica si un vehículo específico está disponible en un rango de fechas.
 
         Usá esta tool cuando el usuario ya eligió un vehículo y quiere saber si está
@@ -175,7 +182,7 @@ def create_tools(service: ReservationService) -> list:
         NO usés esta tool para explorar el catálogo (usá list_vehicles o search_vehicles).
 
         Args:
-            vehicle_name: Nombre del vehículo (parcial funciona, ej: "Corolla").
+            vehicle_id: ID numérico del vehículo, obtenido de list_vehicles o search_vehicles.
             start_date: Fecha de inicio en formato YYYY-MM-DD.
             end_date: Fecha de fin en formato YYYY-MM-DD.
 
@@ -183,17 +190,18 @@ def create_tools(service: ReservationService) -> list:
         """
         from datetime import date as _date
 
-        vehicle = service.get_vehicle_by_name(vehicle_name)
+        vehicle = service.get_vehicle_by_id(vehicle_id)
         if not vehicle:
             all_vehicles = service.get_all_vehicles()
-            names = [v.name for v in all_vehicles]
             return {
                 "status": "error",
                 "error": {
                     "code": "VEHICLE_NOT_FOUND",
-                    "message": f"No se encontró el vehículo '{vehicle_name}'.",
-                    "remediation": "Verificá el nombre o usá list_vehicles para ver los disponibles.",
-                    "details": {"available_vehicle_names": names},
+                    "message": f"No se encontró el vehículo con id={vehicle_id}.",
+                    "remediation": "Usá list_vehicles o search_vehicles para obtener IDs válidos.",
+                    "details": {
+                        "available_vehicle_ids": [v.id for v in all_vehicles],
+                    },
                     "suggestions": [
                         {"tool": "list_vehicles", "reason": "Ver todos los vehículos", "params": {}}
                     ],
@@ -201,7 +209,7 @@ def create_tools(service: ReservationService) -> list:
             }
 
         try:
-            available = service.check_availability(vehicle.name, start_date, end_date)
+            available = service.check_availability(vehicle_id, start_date, end_date)
         except ValueError as e:
             return {
                 "status": "error",
@@ -218,6 +226,7 @@ def create_tools(service: ReservationService) -> list:
             return {
                 "status": "ok",
                 "data": {
+                    "vehicle_id": vehicle.id,
                     "vehicle_name": vehicle.name,
                     "available": True,
                     "start_date": start_date,
@@ -235,7 +244,7 @@ def create_tools(service: ReservationService) -> list:
                         "tool": "create_reservation",
                         "reason": "Confirmar la reserva para estas fechas",
                         "params": {
-                            "vehicle_name": vehicle.name,
+                            "vehicle_id": vehicle.id,
                             "start_date": start_date,
                             "end_date": end_date,
                         },
@@ -246,6 +255,7 @@ def create_tools(service: ReservationService) -> list:
         return {
             "status": "ok",
             "data": {
+                "vehicle_id": vehicle.id,
                 "vehicle_name": vehicle.name,
                 "available": False,
                 "start_date": start_date,
@@ -266,7 +276,7 @@ def create_tools(service: ReservationService) -> list:
 
     @tool
     def create_reservation(
-        vehicle_name: str,
+        vehicle_id: int,
         customer_name: str,
         customer_phone: str,
         start_date: str,
@@ -280,7 +290,8 @@ def create_tools(service: ReservationService) -> list:
         NO usés esta tool para explorar disponibilidad (usá check_availability primero).
 
         Args:
-            vehicle_name: Nombre del vehículo a reservar.
+            vehicle_id: ID numérico del vehículo, obtenido de list_vehicles, search_vehicles
+                        o check_availability.
             customer_name: Nombre completo del cliente.
             customer_phone: Teléfono de contacto del cliente.
             start_date: Fecha de inicio en formato YYYY-MM-DD.
@@ -290,10 +301,10 @@ def create_tools(service: ReservationService) -> list:
         """
         from datetime import date as _date
 
-        vehicle = service.get_vehicle_by_name(vehicle_name)
+        vehicle = service.get_vehicle_by_id(vehicle_id)
         try:
             reservation = service.create_reservation(
-                vehicle_name=vehicle_name,
+                vehicle_id=vehicle_id,
                 customer_name=customer_name,
                 customer_phone=customer_phone,
                 start_date=start_date,
@@ -305,7 +316,8 @@ def create_tools(service: ReservationService) -> list:
                 "status": "ok",
                 "data": {
                     "reservation_id": reservation.id,
-                    "vehicle_name": vehicle_name,
+                    "vehicle_id": vehicle_id,
+                    "vehicle_name": vehicle.name if vehicle else str(vehicle_id),
                     "customer_name": customer_name,
                     "customer_phone": customer_phone,
                     "start_date": start_date,
@@ -316,7 +328,7 @@ def create_tools(service: ReservationService) -> list:
                 "formatted": (
                     f"¡Reserva confirmada!\n"
                     f"  Número: #{reservation.id}\n"
-                    f"  Vehículo: {vehicle_name}\n"
+                    f"  Vehículo: {vehicle.name if vehicle else vehicle_id}\n"
                     f"  Cliente: {customer_name} | Tel: {customer_phone}\n"
                     f"  Fechas: {start_date} al {end_date}\n"
                     f"  Total: ${total:,} ({days} días × ${vehicle.segment.price_per_day:,}/día)"
@@ -336,7 +348,7 @@ def create_tools(service: ReservationService) -> list:
                             "tool": "check_availability",
                             "reason": "Verificar disponibilidad antes de reservar",
                             "params": {
-                                "vehicle_name": vehicle_name,
+                                "vehicle_id": vehicle_id,
                                 "start_date": start_date,
                                 "end_date": end_date,
                             },

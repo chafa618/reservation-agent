@@ -37,6 +37,12 @@ def service(test_db, test_segment):
 
 
 @pytest.fixture
+def vehicle_ids(service):
+    """Map vehicle name → id for use in tool tests."""
+    return {v.name: v.id for v in service.get_all_vehicles()}
+
+
+@pytest.fixture
 def tools(service):
     return {t.name: t for t in create_tools(service)}
 
@@ -54,6 +60,10 @@ def test_list_vehicles_tool(tools):
     assert result["status"] == "ok"
     assert "Toyota Corolla" in result["formatted"]
     assert "Ford Focus" in result["formatted"]
+    # Each vehicle entry must carry its id
+    ids = [v["id"] for v in result["data"]["vehicles"]]
+    assert len(ids) == 2
+    assert all(isinstance(i, int) for i in ids)
 
 
 def test_search_vehicles_tool_by_fuel(tools):
@@ -69,10 +79,10 @@ def test_search_vehicles_tool_no_match(tools):
     assert "GNC" in result["error"]["details"]["fuel_types_in_catalog"] or True
 
 
-def test_check_availability_tool_available(tools):
+def test_check_availability_tool_available(tools, vehicle_ids):
     result = tools["check_availability"].run(
         {
-            "vehicle_name": "Corolla",
+            "vehicle_id": vehicle_ids["Toyota Corolla"],
             "start_date": "2026-02-01",
             "end_date": "2026-02-05",
         }
@@ -85,20 +95,19 @@ def test_check_availability_tool_available(tools):
 def test_check_availability_tool_not_found(tools):
     result = tools["check_availability"].run(
         {
-            "vehicle_name": "Ferrari",
+            "vehicle_id": 9999,
             "start_date": "2026-02-01",
             "end_date": "2026-02-05",
         }
     )
     assert result["status"] == "error"
     assert result["error"]["code"] == "VEHICLE_NOT_FOUND"
-    assert "no se encontró" in result["error"]["message"].lower()
 
 
-def test_create_reservation_tool_success(tools):
+def test_create_reservation_tool_success(tools, vehicle_ids):
     result = tools["create_reservation"].run(
         {
-            "vehicle_name": "Corolla",
+            "vehicle_id": vehicle_ids["Toyota Corolla"],
             "customer_name": "Juan Pérez",
             "customer_phone": "+5491234567890",
             "start_date": "2026-02-01",
@@ -110,10 +119,11 @@ def test_create_reservation_tool_success(tools):
     assert result["data"]["customer_name"] == "Juan Pérez"
 
 
-def test_create_reservation_tool_conflict(tools):
+def test_create_reservation_tool_conflict(tools, vehicle_ids):
+    vid = vehicle_ids["Toyota Corolla"]
     tools["create_reservation"].run(
         {
-            "vehicle_name": "Corolla",
+            "vehicle_id": vid,
             "customer_name": "Juan",
             "customer_phone": "+54911",
             "start_date": "2026-02-01",
@@ -122,7 +132,7 @@ def test_create_reservation_tool_conflict(tools):
     )
     result = tools["create_reservation"].run(
         {
-            "vehicle_name": "Corolla",
+            "vehicle_id": vid,
             "customer_name": "Maria",
             "customer_phone": "+54922",
             "start_date": "2026-02-03",

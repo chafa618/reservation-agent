@@ -63,6 +63,7 @@ class MockAgentExecutor:
             if not vehicle:
                 names = ", ".join(v.name for v in self.service.get_all_vehicles())
                 return f"No encontré ese vehículo. Los disponibles son: {names}. ¿Cuál querés?"
+            self._pending["vehicle_id"] = vehicle.id
             self._pending["vehicle_name"] = vehicle.name
             self._state = "awaiting_start_date"
             return (
@@ -107,7 +108,6 @@ class MockAgentExecutor:
         return "Nuestra flota:\n" + "\n".join(lines)
 
     def _check_availability_intent(self, message: str) -> str:
-        # Try partial name match via service (ilike)
         matched = None
         for word in message.split():
             if len(word) >= 4:
@@ -118,7 +118,7 @@ class MockAgentExecutor:
         dates = re.findall(r"\d{4}-\d{2}-\d{2}", message)
 
         if matched and len(dates) >= 2:
-            available = self.service.check_availability(matched.name, dates[0], dates[1])
+            available = self.service.check_availability(matched.id, dates[0], dates[1])
             if available:
                 return f"El {matched.name} está disponible del {dates[0]} al {dates[1]}. ¿Querés hacer una reserva?"
             return f"El {matched.name} no está disponible en esas fechas. Probá con otras fechas."
@@ -133,7 +133,7 @@ class MockAgentExecutor:
         p = self._pending
         try:
             reservation = self.service.create_reservation(
-                vehicle_name=p["vehicle_name"],
+                vehicle_id=p["vehicle_id"],
                 customer_name=p["customer_name"],
                 customer_phone=p["phone"],
                 start_date=p["start_date"],
