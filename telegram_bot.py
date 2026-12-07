@@ -1,4 +1,5 @@
 """Telegram bot entry point."""
+
 import logging
 import sys
 
@@ -21,6 +22,7 @@ def build_session_manager() -> AgentSessionManager:
     init_db(settings.database_url)
 
     from langchain_openai import ChatOpenAI
+
     llm = ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0,

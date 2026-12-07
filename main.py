@@ -1,5 +1,5 @@
 """FastAPI application entry point."""
-import asyncio
+
 import sys
 from contextlib import asynccontextmanager
 from datetime import date
@@ -17,16 +17,40 @@ from config import settings
 from models.database import Segment, Vehicle, init_db
 
 DEMO_SEGMENTS = [
-    {"name": "Economico", "price_per_day": 8000,  "description": "Hatchbacks y modelos base"},
-    {"name": "Plata",     "price_per_day": 12000, "description": "Sedans AT de gama media-alta"},
-    {"name": "SUV",       "price_per_day": 15000, "description": "SUVs y crossovers"},
-    {"name": "PickUp",    "price_per_day": 18000, "description": "Camionetas y pickups"},
+    {"name": "Economico", "price_per_day": 8000, "description": "Hatchbacks y modelos base"},
+    {"name": "Plata", "price_per_day": 12000, "description": "Sedans AT de gama media-alta"},
+    {"name": "SUV", "price_per_day": 15000, "description": "SUVs y crossovers"},
+    {"name": "PickUp", "price_per_day": 18000, "description": "Camionetas y pickups"},
 ]
 
 DEMO_VEHICLES = [
-    {"name": "Toyota Corolla", "segment_name": "Plata",    "transmission": "AT", "fuel_type": "NAFTA",  "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
-    {"name": "Ford Focus",     "segment_name": "Economico","transmission": "MT", "fuel_type": "NAFTA",  "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
-    {"name": "Chevrolet Cruze","segment_name": "Plata",    "transmission": "AT", "fuel_type": "GASOIL", "seats": 5, "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {
+        "name": "Toyota Corolla",
+        "segment_name": "Plata",
+        "transmission": "AT",
+        "fuel_type": "NAFTA",
+        "seats": 5,
+        "available_from": date(2026, 1, 1),
+        "available_to": date(2026, 12, 31),
+    },
+    {
+        "name": "Ford Focus",
+        "segment_name": "Economico",
+        "transmission": "MT",
+        "fuel_type": "NAFTA",
+        "seats": 5,
+        "available_from": date(2026, 1, 1),
+        "available_to": date(2026, 12, 31),
+    },
+    {
+        "name": "Chevrolet Cruze",
+        "segment_name": "Plata",
+        "transmission": "AT",
+        "fuel_type": "GASOIL",
+        "seats": 5,
+        "available_from": date(2026, 1, 1),
+        "available_to": date(2026, 12, 31),
+    },
 ]
 
 
@@ -51,10 +75,14 @@ def _seed_demo_data() -> None:
 
 def _build_session_manager() -> AgentSessionManager:
     if not settings.openai_api_key:
-        print("Advertencia: OPENAI_API_KEY no configurada. /api/agent/message no estará disponible.", file=sys.stderr)
+        print(
+            "Advertencia: OPENAI_API_KEY no configurada. /api/agent/message no estará disponible.",
+            file=sys.stderr,
+        )
         return None
 
     from langchain_openai import ChatOpenAI
+
     llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=settings.openai_api_key)
     return AgentSessionManager(db_factory=db_module.SessionLocal, llm=llm)
 
@@ -69,6 +97,7 @@ async def lifespan(app: FastAPI):
     bot_app = None
     if settings.telegram_token and session_manager:
         from telegram_bot import build_bot_app
+
         bot_app = build_bot_app(session_manager)
         await bot_app.initialize()
         await bot_app.start()
@@ -104,4 +133,5 @@ def root():
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("main:app", host="0.0.0.0", port=settings.port, reload=settings.debug)

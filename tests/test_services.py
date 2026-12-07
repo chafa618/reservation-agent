@@ -8,7 +8,15 @@ from services.reservation_service import ReservationService
 
 @pytest.fixture
 def service(test_db, test_segment):
-    vehicle = Vehicle(name="Toyota Corolla", segment_id=test_segment.id, transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31))
+    vehicle = Vehicle(
+        name="Toyota Corolla",
+        segment_id=test_segment.id,
+        transmission="AT",
+        fuel_type="NAFTA",
+        seats=5,
+        available_from=date(2026, 1, 1),
+        available_to=date(2026, 12, 31),
+    )
     test_db.add(vehicle)
     test_db.commit()
     return ReservationService(test_db)
@@ -41,13 +49,15 @@ def test_check_availability_free_slot(service):
 
 def test_check_availability_conflict(service, test_db):
     vehicle = service.get_vehicle_by_name("Corolla")
-    test_db.add(Reservation(
-        vehicle_id=vehicle.id,
-        customer_name="Juan",
-        customer_phone="+54911",
-        start_date=date(2026, 2, 1),
-        end_date=date(2026, 2, 5),
-    ))
+    test_db.add(
+        Reservation(
+            vehicle_id=vehicle.id,
+            customer_name="Juan",
+            customer_phone="+54911",
+            start_date=date(2026, 2, 1),
+            end_date=date(2026, 2, 5),
+        )
+    )
     test_db.commit()
 
     # Overlaps existing reservation
@@ -56,13 +66,15 @@ def test_check_availability_conflict(service, test_db):
 
 def test_check_availability_adjacent_ok(service, test_db):
     vehicle = service.get_vehicle_by_name("Corolla")
-    test_db.add(Reservation(
-        vehicle_id=vehicle.id,
-        customer_name="Juan",
-        customer_phone="+54911",
-        start_date=date(2026, 2, 1),
-        end_date=date(2026, 2, 5),
-    ))
+    test_db.add(
+        Reservation(
+            vehicle_id=vehicle.id,
+            customer_name="Juan",
+            customer_phone="+54911",
+            start_date=date(2026, 2, 1),
+            end_date=date(2026, 2, 5),
+        )
+    )
     test_db.commit()
 
     # Starts exactly when previous ends — should be available

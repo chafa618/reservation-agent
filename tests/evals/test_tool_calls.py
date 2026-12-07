@@ -35,7 +35,7 @@ def test_S2_reserva_completa_orden_tools(real_agent):
 def test_S3_sin_datos_no_llama_tools(real_agent):
     executor, tracer = real_agent
     tracer.reset()
-    output = executor.invoke({"input": SCENARIOS["S3"]["input"]}, config={"callbacks": [tracer]})["output"]
+    executor.invoke({"input": SCENARIOS["S3"]["input"]}, config={"callbacks": [tracer]})
     assert len(tracer.calls) == 0, (
         f"El agente no debería llamar tools sin datos suficientes: {[c.name for c in tracer.calls]}"
     )
@@ -43,23 +43,26 @@ def test_S3_sin_datos_no_llama_tools(real_agent):
 
 def test_S4_no_disponible_no_crea_reserva(real_agent, eval_db):
     from datetime import date
+
     from models.database import Reservation, Vehicle
 
     db = eval_db()
     vehicle = db.query(Vehicle).filter(Vehicle.name == "Toyota Corolla").first()
-    db.add(Reservation(
-        vehicle_id=vehicle.id,
-        customer_name="Ocupado Test",
-        customer_phone="+0",
-        start_date=date(2026, 1, 5),
-        end_date=date(2026, 1, 10),
-    ))
+    db.add(
+        Reservation(
+            vehicle_id=vehicle.id,
+            customer_name="Ocupado Test",
+            customer_phone="+0",
+            start_date=date(2026, 1, 5),
+            end_date=date(2026, 1, 10),
+        )
+    )
     db.commit()
     db.close()
 
     executor, tracer = real_agent
     tracer.reset()
-    output = executor.invoke({"input": SCENARIOS["S4"]["input"]}, config={"callbacks": [tracer]})["output"]
+    executor.invoke({"input": SCENARIOS["S4"]["input"]}, config={"callbacks": [tracer]})
     tool_names = [c.name for c in tracer.calls]
     assert "create_reservation" not in tool_names, (
         f"El agente llamó create_reservation cuando el auto estaba ocupado: {tool_names}"

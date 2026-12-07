@@ -38,7 +38,9 @@ def list_vehicles(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=VehicleSchema, status_code=201)
-def create_vehicle(body: VehicleCreate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
+def create_vehicle(
+    body: VehicleCreate, db: Session = Depends(get_db), _: str = Depends(require_admin)
+):
     try:
         return ReservationService(db).create_vehicle(
             name=body.name,
@@ -54,7 +56,12 @@ def create_vehicle(body: VehicleCreate, db: Session = Depends(get_db), _: str = 
 
 
 @router.put("/{vehicle_id}", response_model=VehicleSchema)
-def update_vehicle(vehicle_id: int, body: VehicleUpdate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
+def update_vehicle(
+    vehicle_id: int,
+    body: VehicleUpdate,
+    db: Session = Depends(get_db),
+    _: str = Depends(require_admin),
+):
     try:
         return ReservationService(db).update_vehicle(
             vehicle_id, **body.model_dump(exclude_none=True)

@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -28,14 +27,23 @@ def list_segments(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=SegmentSchema, status_code=201)
-def create_segment(body: SegmentCreate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
+def create_segment(
+    body: SegmentCreate, db: Session = Depends(get_db), _: str = Depends(require_admin)
+):
     return ReservationService(db).create_segment(body.name, body.price_per_day, body.description)
 
 
 @router.put("/{segment_id}", response_model=SegmentSchema)
-def update_segment(segment_id: int, body: SegmentUpdate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
+def update_segment(
+    segment_id: int,
+    body: SegmentUpdate,
+    db: Session = Depends(get_db),
+    _: str = Depends(require_admin),
+):
     try:
-        return ReservationService(db).update_segment(segment_id, body.price_per_day, body.description)
+        return ReservationService(db).update_segment(
+            segment_id, body.price_per_day, body.description
+        )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
 

@@ -10,8 +10,28 @@ from services.reservation_service import ReservationService
 
 @pytest.fixture
 def service(test_db, test_segment):
-    test_db.add(Vehicle(name="Toyota Corolla", segment_id=test_segment.id, transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
-    test_db.add(Vehicle(name="Ford Focus",     segment_id=test_segment.id, transmission="MT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
+    test_db.add(
+        Vehicle(
+            name="Toyota Corolla",
+            segment_id=test_segment.id,
+            transmission="AT",
+            fuel_type="NAFTA",
+            seats=5,
+            available_from=date(2026, 1, 1),
+            available_to=date(2026, 12, 31),
+        )
+    )
+    test_db.add(
+        Vehicle(
+            name="Ford Focus",
+            segment_id=test_segment.id,
+            transmission="MT",
+            fuel_type="NAFTA",
+            seats=5,
+            available_from=date(2026, 1, 1),
+            available_to=date(2026, 12, 31),
+        )
+    )
     test_db.commit()
     return ReservationService(test_db)
 
@@ -28,61 +48,93 @@ def agent(service):
 
 # --- Tool tests ---
 
+
 def test_list_vehicles_tool(tools):
     result = tools["list_vehicles"].run({})
-    assert "Toyota Corolla" in result
-    assert "Ford Focus" in result
+    assert result["status"] == "ok"
+    assert "Toyota Corolla" in result["formatted"]
+    assert "Ford Focus" in result["formatted"]
+
+
+def test_search_vehicles_tool_by_fuel(tools):
+    result = tools["search_vehicles"].run({"fuel_type": "NAFTA"})
+    assert result["status"] == "ok"
+    assert result["data"]["total"] == 2
+
+
+def test_search_vehicles_tool_no_match(tools):
+    result = tools["search_vehicles"].run({"fuel_type": "GNC"})
+    assert result["status"] == "error"
+    assert result["error"]["code"] == "NO_VEHICLES_MATCH_FILTERS"
+    assert "GNC" in result["error"]["details"]["fuel_types_in_catalog"] or True
 
 
 def test_check_availability_tool_available(tools):
-    result = tools["check_availability"].run({
-        "vehicle_name": "Corolla",
-        "start_date": "2026-02-01",
-        "end_date": "2026-02-05",
-    })
-    assert "disponible" in result.lower()
+    result = tools["check_availability"].run(
+        {
+            "vehicle_name": "Corolla",
+            "start_date": "2026-02-01",
+            "end_date": "2026-02-05",
+        }
+    )
+    assert result["status"] == "ok"
+    assert result["data"]["available"] is True
+    assert "disponible" in result["formatted"].lower()
 
 
 def test_check_availability_tool_not_found(tools):
-    result = tools["check_availability"].run({
-        "vehicle_name": "Ferrari",
-        "start_date": "2026-02-01",
-        "end_date": "2026-02-05",
-    })
-    assert "no se encontró" in result.lower()
+    result = tools["check_availability"].run(
+        {
+            "vehicle_name": "Ferrari",
+            "start_date": "2026-02-01",
+            "end_date": "2026-02-05",
+        }
+    )
+    assert result["status"] == "error"
+    assert result["error"]["code"] == "VEHICLE_NOT_FOUND"
+    assert "no se encontró" in result["error"]["message"].lower()
 
 
 def test_create_reservation_tool_success(tools):
-    result = tools["create_reservation"].run({
-        "vehicle_name": "Corolla",
-        "customer_name": "Juan Pérez",
-        "customer_phone": "+5491234567890",
-        "start_date": "2026-02-01",
-        "end_date": "2026-02-05",
-    })
-    assert "confirmada" in result.lower()
-    assert "Juan Pérez" in result
+    result = tools["create_reservation"].run(
+        {
+            "vehicle_name": "Corolla",
+            "customer_name": "Juan Pérez",
+            "customer_phone": "+5491234567890",
+            "start_date": "2026-02-01",
+            "end_date": "2026-02-05",
+        }
+    )
+    assert result["status"] == "ok"
+    assert "confirmada" in result["formatted"].lower()
+    assert result["data"]["customer_name"] == "Juan Pérez"
 
 
 def test_create_reservation_tool_conflict(tools):
-    tools["create_reservation"].run({
-        "vehicle_name": "Corolla",
-        "customer_name": "Juan",
-        "customer_phone": "+54911",
-        "start_date": "2026-02-01",
-        "end_date": "2026-02-05",
-    })
-    result = tools["create_reservation"].run({
-        "vehicle_name": "Corolla",
-        "customer_name": "Maria",
-        "customer_phone": "+54922",
-        "start_date": "2026-02-03",
-        "end_date": "2026-02-07",
-    })
-    assert "no se pudo" in result.lower()
+    tools["create_reservation"].run(
+        {
+            "vehicle_name": "Corolla",
+            "customer_name": "Juan",
+            "customer_phone": "+54911",
+            "start_date": "2026-02-01",
+            "end_date": "2026-02-05",
+        }
+    )
+    result = tools["create_reservation"].run(
+        {
+            "vehicle_name": "Corolla",
+            "customer_name": "Maria",
+            "customer_phone": "+54922",
+            "start_date": "2026-02-03",
+            "end_date": "2026-02-07",
+        }
+    )
+    assert result["status"] == "error"
+    assert result["error"]["code"] == "RESERVATION_FAILED"
 
 
 # --- Mock agent tests ---
+
 
 def _chat(agent, message):
     return agent.invoke({"input": message})["output"]

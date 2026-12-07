@@ -34,16 +34,28 @@ def eval_db():
     seg2 = Segment(name="Economico", price_per_day=8000, description="Hatchbacks")
     db.add_all([seg, seg2])
     db.flush()
-    db.add(Vehicle(
-        name="Toyota Corolla", segment_id=seg.id,
-        transmission="AT", fuel_type="NAFTA", seats=5,
-        available_from=date(2026, 1, 1), available_to=date(2026, 12, 31),
-    ))
-    db.add(Vehicle(
-        name="Ford Focus", segment_id=seg2.id,
-        transmission="MT", fuel_type="NAFTA", seats=5,
-        available_from=date(2026, 1, 1), available_to=date(2026, 12, 31),
-    ))
+    db.add(
+        Vehicle(
+            name="Toyota Corolla",
+            segment_id=seg.id,
+            transmission="AT",
+            fuel_type="NAFTA",
+            seats=5,
+            available_from=date(2026, 1, 1),
+            available_to=date(2026, 12, 31),
+        )
+    )
+    db.add(
+        Vehicle(
+            name="Ford Focus",
+            segment_id=seg2.id,
+            transmission="MT",
+            fuel_type="NAFTA",
+            seats=5,
+            available_from=date(2026, 1, 1),
+            available_to=date(2026, 12, 31),
+        )
+    )
     db.commit()
     db_module.SessionLocal = Session
     yield Session
@@ -57,6 +69,7 @@ def real_agent(eval_db):
     if not api_key:
         pytest.skip("OPENAI_API_KEY no configurada")
     from services.reservation_service import ReservationService
+
     tracer = ToolTracer()
     llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=api_key)
     db = eval_db()

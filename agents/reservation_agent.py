@@ -32,12 +32,14 @@ def create_agent(service: ReservationService, llm) -> AgentExecutor:
     tools = create_tools(service)
     today = date.today().isoformat()
 
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", SYSTEM_PROMPT.format(today=today)),
-        MessagesPlaceholder(variable_name="chat_history"),
-        ("human", "{input}"),
-        MessagesPlaceholder(variable_name="agent_scratchpad"),
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", SYSTEM_PROMPT.format(today=today)),
+            MessagesPlaceholder(variable_name="chat_history"),
+            ("human", "{input}"),
+            MessagesPlaceholder(variable_name="agent_scratchpad"),
+        ]
+    )
 
     memory = ConversationBufferMemory(
         memory_key="chat_history",
@@ -86,10 +88,7 @@ class AgentSessionManager:
 
     def _evict_expired(self) -> None:
         cutoff = datetime.utcnow().timestamp() - _SESSION_TTL_HOURS * 3600
-        expired = [
-            uid for uid, (_, ts, _db) in self._sessions.items()
-            if ts.timestamp() < cutoff
-        ]
+        expired = [uid for uid, (_, ts, _db) in self._sessions.items() if ts.timestamp() < cutoff]
         for uid in expired:
             self._sessions[uid][2].close()
             del self._sessions[uid]

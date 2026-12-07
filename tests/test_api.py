@@ -38,10 +38,21 @@ def client(tmp_path):
 
         seed_db = TestSession()
         from models.database import Segment
+
         seg = Segment(name="Plata", price_per_day=12000, description="Sedans AT")
         seed_db.add(seg)
         seed_db.flush()
-        seed_db.add(Vehicle(name="Toyota Corolla", segment_id=seg.id, transmission="AT", fuel_type="NAFTA", seats=5, available_from=date(2026, 1, 1), available_to=date(2026, 12, 31)))
+        seed_db.add(
+            Vehicle(
+                name="Toyota Corolla",
+                segment_id=seg.id,
+                transmission="AT",
+                fuel_type="NAFTA",
+                seats=5,
+                available_from=date(2026, 1, 1),
+                available_to=date(2026, 12, 31),
+            )
+        )
         seed_db.commit()
         seed_db.close()
 
@@ -77,13 +88,15 @@ def test_get_reservations_empty(client):
 def test_get_reservations_with_data(client):
     db = db_module.SessionLocal()
     vehicle = db.query(Vehicle).filter(Vehicle.name.ilike("%Corolla%")).first()
-    db.add(Reservation(
-        vehicle_id=vehicle.id,
-        customer_name="Juan",
-        customer_phone="+54911",
-        start_date=date(2026, 2, 1),
-        end_date=date(2026, 2, 5),
-    ))
+    db.add(
+        Reservation(
+            vehicle_id=vehicle.id,
+            customer_name="Juan",
+            customer_phone="+54911",
+            start_date=date(2026, 2, 1),
+            end_date=date(2026, 2, 5),
+        )
+    )
     db.commit()
     db.close()
 
@@ -104,6 +117,7 @@ def test_agent_message_endpoint(client):
 
 def test_admin_page(client):
     from config import settings
+
     response = client.get("/admin", auth=(settings.admin_username, settings.admin_password))
     assert response.status_code == 200
     assert "Reservas" in response.text

@@ -1,4 +1,5 @@
 """Console demo for the reservation agent. Runs without Telegram."""
+
 import sys
 from datetime import date
 
@@ -10,9 +11,17 @@ from models.database import Base, Vehicle
 from services.reservation_service import ReservationService
 
 SAMPLE_VEHICLES = [
-    {"name": "Toyota Corolla", "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {
+        "name": "Toyota Corolla",
+        "available_from": date(2026, 1, 1),
+        "available_to": date(2026, 12, 31),
+    },
     {"name": "Ford Focus", "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
-    {"name": "Chevrolet Cruze", "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
+    {
+        "name": "Chevrolet Cruze",
+        "available_from": date(2026, 1, 1),
+        "available_to": date(2026, 12, 31),
+    },
 ]
 
 

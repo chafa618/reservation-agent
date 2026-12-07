@@ -1,4 +1,5 @@
 """Rule-based mock agent for running the demo without an OpenAI key."""
+
 import re
 
 from services.reservation_service import ReservationService
@@ -64,16 +65,24 @@ class MockAgentExecutor:
                 return f"No encontré ese vehículo. Los disponibles son: {names}. ¿Cuál querés?"
             self._pending["vehicle_name"] = vehicle.name
             self._state = "awaiting_start_date"
-            return f"Perfecto, el {vehicle.name}. ¿Desde qué fecha lo necesitás? (formato AAAA-MM-DD)"
+            return (
+                f"Perfecto, el {vehicle.name}. ¿Desde qué fecha lo necesitás? (formato AAAA-MM-DD)"
+            )
 
         # Intent detection
-        if any(w in msg for w in ["listar", "qué autos", "que autos", "flota", "catálogo", "catalogo", "tienen"]):
+        if any(
+            w in msg
+            for w in ["listar", "qué autos", "que autos", "flota", "catálogo", "catalogo", "tienen"]
+        ):
             return self._list_vehicles()
 
         if any(w in msg for w in ["disponib"]):
             return self._check_availability_intent(message)
 
-        if any(w in msg for w in ["reservar", "reserva", "alquilar", "quiero un auto", "necesito un auto"]):
+        if any(
+            w in msg
+            for w in ["reservar", "reserva", "alquilar", "quiero un auto", "necesito un auto"]
+        ):
             self._state = "awaiting_vehicle"
             vehicles = self.service.get_all_vehicles()
             names = "\n".join(f"  - {v.name}" for v in vehicles)
@@ -91,7 +100,10 @@ class MockAgentExecutor:
         vehicles = self.service.get_all_vehicles()
         if not vehicles:
             return "No tenemos vehículos disponibles en este momento."
-        lines = [f"  - {v.name} (disponible del {v.available_from} al {v.available_to})" for v in vehicles]
+        lines = [
+            f"  - {v.name} (disponible del {v.available_from} al {v.available_to})"
+            for v in vehicles
+        ]
         return "Nuestra flota:\n" + "\n".join(lines)
 
     def _check_availability_intent(self, message: str) -> str:
@@ -103,7 +115,7 @@ class MockAgentExecutor:
                 if v:
                     matched = v
                     break
-        dates = re.findall(r'\d{4}-\d{2}-\d{2}', message)
+        dates = re.findall(r"\d{4}-\d{2}-\d{2}", message)
 
         if matched and len(dates) >= 2:
             available = self.service.check_availability(matched.name, dates[0], dates[1])
@@ -141,7 +153,7 @@ class MockAgentExecutor:
             return f"No se pudo confirmar la reserva: {str(e)}"
 
     def _parse_date(self, text: str) -> str | None:
-        match = re.search(r'\d{4}-\d{2}-\d{2}', text)
+        match = re.search(r"\d{4}-\d{2}-\d{2}", text)
         return match.group() if match else None
 
     def _reset(self) -> None:
