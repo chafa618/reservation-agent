@@ -15,7 +15,16 @@ from config import settings
 from models.database import Base, Reservation, Segment, Vehicle
 
 # ---------------------------------------------------------------------------
-# Reference date: 2026-11-26
+# Reference date: 2026-12-07
+#
+# Casos de disponibilidad diseñados para la PoC:
+#
+#   LIBRE ahora, sin reservas     → Chevrolet Cruze, Fiat Cronos, Ford Ranger, Toyota Hilux
+#   LIBRE ahora, reservas futuras → Ford Focus, Nissan Versa
+#   OCUPADO ahora                 → Toyota Corolla, Jeep Renegade
+#   SIN GAPS en diciembre         → Renault Sandero (completamente cubierto)
+#   VENTANA VENCIDA               → Renault Duster (available_to = 30/11/2026)
+#   MANTENIMIENTO (futuro)        → Volkswagen Golf (disponible desde 2027)
 # ---------------------------------------------------------------------------
 
 SEGMENTS = [
@@ -27,39 +36,69 @@ SEGMENTS = [
 
 # (name, segment_name, transmission, fuel_type, seats, available_from, available_to)
 VEHICLES = [
-    # id 1 — ocupado ahora
-    ("Toyota Corolla", "Plata", "AT", "NAFTA", 5, date(2026, 1, 1), date(2026, 12, 31)),
-    # id 2 — libre hoy, reserva futura
-    ("Ford Focus", "Economico", "MT", "NAFTA", 5, date(2026, 1, 1), date(2026, 12, 31)),
-    # id 3 — múltiples reservas con gaps
-    ("Honda Civic", "Plata", "AT", "GNC", 5, date(2026, 1, 1), date(2026, 12, 31)),
-    # id 4 — libre ahora, reserva pasada
-    ("Nissan Versa", "Economico", "MT", "GNC", 5, date(2026, 1, 1), date(2026, 12, 31)),
-    # id 5 — completamente libre, sin historial
-    ("Chevrolet Cruze", "Plata", "AT", "GASOIL", 5, date(2026, 1, 1), date(2026, 12, 31)),
-    # id 6 — en mantenimiento, disponible recién en 2027
+    # --- Segmento Economico ---
+    # Libre hoy, reservas futuras con gaps
+    ("Ford Focus",      "Economico", "MT", "NAFTA", 5, date(2026, 1, 1), date(2026, 12, 31)),
+    # Libre hoy, reserva pasada cerrada
+    ("Nissan Versa",    "Economico", "MT", "GNC",   5, date(2026, 1, 1), date(2026, 12, 31)),
+    # Completamente reservado en diciembre (sin gaps)
+    ("Renault Sandero", "Economico", "MT", "GNC",   5, date(2026, 1, 1), date(2026, 12, 31)),
+    # Libre, sin historial; única opción AT económica
+    ("Fiat Cronos",     "Economico", "AT", "NAFTA", 5, date(2026, 1, 1), date(2026, 12, 31)),
+    # Mantenimiento — disponible recién en 2027
     ("Volkswagen Golf", "Economico", "MT", "NAFTA", 5, date(2027, 1, 1), date(2027, 12, 31)),
+
+    # --- Segmento Plata ---
+    # Ocupado ahora (reserva activa hasta 11/30), libre en diciembre
+    ("Toyota Corolla",  "Plata", "AT", "NAFTA",  5, date(2026, 1, 1), date(2026, 12, 31)),
+    # GNC con gaps en diciembre
+    ("Honda Civic",     "Plata", "AT", "GNC",    5, date(2026, 1, 1), date(2026, 12, 31)),
+    # Libre, sin historial
+    ("Chevrolet Cruze", "Plata", "AT", "GASOIL", 5, date(2026, 1, 1), date(2026, 12, 31)),
+
+    # --- Segmento SUV ---
+    # Ocupado ahora hasta 12/15
+    ("Jeep Renegade",   "SUV", "AT", "NAFTA", 5, date(2026, 1, 1), date(2026, 12, 31)),
+    # Ventana de alquiler vencida (available_to ya pasó → no disponible)
+    ("Renault Duster",  "SUV", "MT", "GNC",   5, date(2026, 1, 1), date(2026, 11, 30)),
+
+    # --- Segmento PickUp ---
+    # Libre, reserva pasada cerrada
+    ("Toyota Hilux",    "PickUp", "MT", "GASOIL", 5, date(2026, 1, 1), date(2026, 12, 31)),
+    # Libre, sin historial; única opción AT en pickups
+    ("Ford Ranger",     "PickUp", "AT", "NAFTA",  5, date(2026, 1, 1), date(2026, 12, 31)),
 ]
 
 # Reservations defined as (vehicle_name, customer_name, phone, start, end)
 RESERVATIONS = [
-    # Toyota Corolla — ocupado hoy (11/20 → 11/30)
+    # Ford Focus — libre hoy; dos reservas futuras con gap 12/11–12/19
+    ("Ford Focus", "María García",   "+54 9 11 2222-0002", date(2026, 12, 5),  date(2026, 12, 10)),
+    ("Ford Focus", "Pedro Ramírez",  "+54 9 11 2222-0003", date(2026, 12, 20), date(2026, 12, 25)),
+
+    # Nissan Versa — reserva pasada ya cerrada; libre ahora
+    ("Nissan Versa", "Laura Fernández", "+54 9 11 4444-0007", date(2026, 10, 15), date(2026, 11, 15)),
+
+    # Renault Sandero — diciembre completamente cubierto, sin gaps
+    ("Renault Sandero", "Diego Torres",   "+54 9 11 5555-0008", date(2026, 12, 1),  date(2026, 12, 10)),
+    ("Renault Sandero", "Valeria Muñoz",  "+54 9 11 5555-0009", date(2026, 12, 11), date(2026, 12, 20)),
+    ("Renault Sandero", "Martín Acosta",  "+54 9 11 5555-0010", date(2026, 12, 21), date(2026, 12, 31)),
+
+    # Toyota Corolla — ocupado en noviembre (11/20–11/30), libre en diciembre
     ("Toyota Corolla", "Juan Pérez", "+54 9 11 1111-0001", date(2026, 11, 20), date(2026, 11, 30)),
-    # Ford Focus — libre hoy; reservado a partir del 5/12
-    ("Ford Focus", "María García", "+54 9 11 2222-0002", date(2026, 12, 5), date(2026, 12, 10)),
-    ("Ford Focus", "Pedro Ramírez", "+54 9 11 2222-0003", date(2026, 12, 20), date(2026, 12, 25)),
-    # Honda Civic — reserva pasada + dos futuras con gap entre ellas
-    ("Honda Civic", "Carlos López", "+54 9 11 3333-0004", date(2026, 11, 1), date(2026, 11, 10)),
-    ("Honda Civic", "Ana Martínez", "+54 9 11 3333-0005", date(2026, 12, 1), date(2026, 12, 7)),
+
+    # Honda Civic — reserva pasada + dos futuras con gap 12/08–12/19
+    ("Honda Civic", "Carlos López",  "+54 9 11 3333-0004", date(2026, 11, 1),  date(2026, 11, 10)),
+    ("Honda Civic", "Ana Martínez",  "+54 9 11 3333-0005", date(2026, 12, 1),  date(2026, 12, 7)),
     ("Honda Civic", "Roberto Silva", "+54 9 11 3333-0006", date(2026, 12, 20), date(2026, 12, 28)),
-    # Nissan Versa — libre ahora; reserva pasada ya cerrada
-    (
-        "Nissan Versa",
-        "Laura Fernández",
-        "+54 9 11 4444-0007",
-        date(2026, 10, 15),
-        date(2026, 11, 15),
-    ),
+
+    # Jeep Renegade — ocupado ahora hasta 12/15
+    ("Jeep Renegade", "Sofía Herrera", "+54 9 11 6666-0011", date(2026, 11, 28), date(2026, 12, 15)),
+
+    # Renault Duster — una reserva pasada (la ventana además ya venció)
+    ("Renault Duster", "Gustavo Ríos", "+54 9 11 7777-0012", date(2026, 11, 1), date(2026, 11, 20)),
+
+    # Toyota Hilux — reserva pasada cerrada; libre ahora
+    ("Toyota Hilux", "Nicolás Vega", "+54 9 11 8888-0013", date(2026, 10, 1), date(2026, 10, 31)),
 ]
 
 
@@ -108,13 +147,23 @@ def run(database_url: str) -> None:
     db.commit()
     db.close()
 
-    print("Seed completado. Estado al 2026-11-26:\n")
-    print("  Toyota Corolla  → OCUPADO  (reserva activa 11/20–11/30, Juan Pérez)")
-    print("  Ford Focus      → LIBRE    (próxima reserva 12/05, María García)")
-    print("  Honda Civic     → LIBRE    (reserva pasada; futuras 12/01 y 12/20)")
-    print("  Nissan Versa    → LIBRE    (reserva pasada cerrada 11/15)")
-    print("  Chevrolet Cruze → LIBRE    (sin reservas)")
-    print("  Volkswagen Golf → NO DISP  (mantenimiento hasta 2027)")
+    print("Seed completado. Estado al 2026-12-07:\n")
+    print("  ECONOMICO")
+    print("    Ford Focus      → LIBRE    (próximas reservas: 12/05 y 12/20)")
+    print("    Nissan Versa    → LIBRE    (reserva pasada cerrada 11/15)")
+    print("    Renault Sandero → NO DISP  (diciembre completo, sin gaps)")
+    print("    Fiat Cronos     → LIBRE    (sin reservas, AT económico)")
+    print("    Volkswagen Golf → NO DISP  (mantenimiento hasta 2027)")
+    print("  PLATA")
+    print("    Toyota Corolla  → LIBRE    (ocupado fue en nov; libre en dic)")
+    print("    Honda Civic     → LIBRE    (gap 12/08–12/19; GNC)")
+    print("    Chevrolet Cruze → LIBRE    (sin reservas, GASOIL)")
+    print("  SUV")
+    print("    Jeep Renegade   → OCUPADO  (reserva activa hasta 12/15)")
+    print("    Renault Duster  → NO DISP  (ventana vencida 30/11; GNC)")
+    print("  PICKUP")
+    print("    Toyota Hilux    → LIBRE    (reserva pasada cerrada 10/31)")
+    print("    Ford Ranger     → LIBRE    (sin reservas, AT)")
 
 
 if __name__ == "__main__":
