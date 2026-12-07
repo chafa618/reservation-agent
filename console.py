@@ -1,36 +1,13 @@
 """Console demo for the reservation agent. Runs without Telegram."""
 
 import sys
-from datetime import date
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from config import settings
-from models.database import Base, Vehicle
+from models.database import Base
 from services.reservation_service import ReservationService
-
-SAMPLE_VEHICLES = [
-    {
-        "name": "Toyota Corolla",
-        "available_from": date(2026, 1, 1),
-        "available_to": date(2026, 12, 31),
-    },
-    {"name": "Ford Focus", "available_from": date(2026, 1, 1), "available_to": date(2026, 12, 31)},
-    {
-        "name": "Chevrolet Cruze",
-        "available_from": date(2026, 1, 1),
-        "available_to": date(2026, 12, 31),
-    },
-]
-
-
-def seed_db(db, service: ReservationService) -> None:
-    if not service.get_all_vehicles():
-        for v in SAMPLE_VEHICLES:
-            db.add(Vehicle(**v))
-        db.commit()
-        print("DB sembrada con vehículos de ejemplo.\n")
 
 
 def build_process_fn(service: ReservationService):
@@ -53,14 +30,12 @@ def build_process_fn(service: ReservationService):
 
 
 def main() -> None:
-    engine = create_engine("sqlite:///./demo.db")
+    engine = create_engine(settings.database_url)
     Base.metadata.create_all(engine)
     Session = sessionmaker(bind=engine)
     db = Session()
 
     service = ReservationService(db)
-    seed_db(db, service)
-
     process = build_process_fn(service)
 
     print("=" * 40)
