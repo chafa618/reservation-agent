@@ -65,8 +65,8 @@ class AgentSessionManager:
     def __init__(self, db_factory, llm):
         self.db_factory = db_factory
         self.llm = llm
-        # value: (AgentExecutor, last_used_datetime)
-        self._sessions: dict[str, tuple[AgentExecutor, datetime]] = {}
+        # value: (AgentExecutor, last_used_datetime, db_session)
+        self._sessions: dict[str, tuple[AgentExecutor, datetime, object]] = {}
 
     def process_message(self, user_id: str, message: str) -> str:
         self._evict_expired()
